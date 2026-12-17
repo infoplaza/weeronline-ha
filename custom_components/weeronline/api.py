@@ -8,8 +8,17 @@ from enum import StrEnum
 from typing import Any
 
 import aiohttp
+from homeassistant.const import __version__ as HA_VERSION
+from homeassistant.core import HomeAssistant
+from homeassistant.loader import async_get_integration
 
-from .const import API_BASE_URL, RATE_LIMIT_EXHAUSTED_WAIT, RATE_LIMIT_MINUTE_WAIT
+from .const import (
+    API_BASE_URL,
+    DOMAIN,
+    RATE_LIMIT_EXHAUSTED_WAIT,
+    RATE_LIMIT_MINUTE_WAIT,
+    USER_AGENT_PRODUCT,
+)
 
 
 class WeeronlineError(Exception):
@@ -77,6 +86,16 @@ def _rate_limit_reason(payload: Any) -> RateLimitReason:
     return RateLimitReason.UNKNOWN
 
 
+async def async_user_agent(hass: HomeAssistant) -> str:
+    """Return the User-Agent that identifies this integration to the API.
+
+    For example "Weeronline-HomeAssistant/0.1.0 HomeAssistant/2026.12.1", so
+    requests from Home Assistant can be told apart on the Dataplatform.
+    """
+    integration = await async_get_integration(hass, DOMAIN)
+    return f"{USER_AGENT_PRODUCT}/{integration.version} HomeAssistant/{HA_VERSION}"
+
+
 class WeeronlineApiClient:
     """Client for the Infoplaza Dataplatform (Weeronline) API."""
 
@@ -84,12 +103,18 @@ class WeeronlineApiClient:
         self,
         session: aiohttp.ClientSession,
         api_key: str,
+        *,
+        user_agent: str = USER_AGENT_PRODUCT,
         base_url: str = API_BASE_URL,
         timeout: float = 20,
     ) -> None:
         """Initialize the client."""
         self._session = session
-        self._api_key = api_key
+        self._headers = {
+            "X-API-Key": api_key,
+            "Accept": "application/json",
+            "User-Agent": user_agent,
+        }
         self._base_url = base_url.rstrip("/")
         self._timeout = aiohttp.ClientTimeout(total=timeout)
         # After a 429 no calls are made until this time.monotonic() value.
@@ -107,7 +132,7 @@ class WeeronlineApiClient:
             async with self._session.get(
                 f"{self._base_url}{path}",
                 params={k: v for k, v in params.items() if v is not None},
-                headers={"X-API-Key": self._api_key, "Accept": "application/json"},
+                headers=self._headers,
                 timeout=self._timeout,
             ) as resp:
                 if resp.status in (401, 403):

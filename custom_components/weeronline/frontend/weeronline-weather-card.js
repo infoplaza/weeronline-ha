@@ -419,5 +419,5 @@ window.customCards.push({
   name: "Weeronline weather",
   description: "Current weather and forecasts with the Infoplaza weather icons.",
   preview: true,
-  documentationURL: "https://github.com/maartenverheul/ha-weeronline",
+  documentationURL: "https://github.com/infoplaza/ha-weeronline",
 });

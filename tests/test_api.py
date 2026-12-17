@@ -15,6 +15,7 @@ from custom_components.weeronline.api import (
     WeeronlineAuthError,
     WeeronlineConnectionError,
     WeeronlineRateLimitError,
+    async_user_agent,
 )
 
 BASE = "https://api.infoplaza.com"
@@ -35,6 +36,21 @@ async def test_forecast_request(
     assert "secret" not in str(url)
     assert url.query["lat"] == "52.09"
     assert url.query["lon"] == "5.12"
+
+
+async def test_user_agent(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Requests identify the integration and Home Assistant."""
+    user_agent = await async_user_agent(hass)
+    assert user_agent.startswith("Weeronline-HomeAssistant/0.1.0 HomeAssistant/")
+    aioclient_mock.get(f"{BASE}/v1/weather/forecast", json={"data": {}})
+    client = WeeronlineApiClient(
+        async_get_clientsession(hass), "secret", user_agent=user_agent
+    )
+    await client.async_get_forecast(52.09, 5.12)
+    _, _, _, headers = aioclient_mock.mock_calls[0]
+    assert headers["User-Agent"] == user_agent
 
 
 async def test_observation_request(

@@ -14,7 +14,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
-from .api import WeeronlineApiClient
+from .api import WeeronlineApiClient, async_user_agent
 from .const import DOMAIN
 from .coordinator import (
     WeeronlineConfigEntry,
@@ -48,7 +48,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: WeeronlineConfigEntry) -> bool:
     """Set up Weeronline from a config entry."""
     client = WeeronlineApiClient(
-        async_get_clientsession(hass), entry.data[CONF_API_KEY]
+        async_get_clientsession(hass),
+        entry.data[CONF_API_KEY],
+        user_agent=await async_user_agent(hass),
     )
     observation = WeeronlineObservationCoordinator(hass, entry, client)
     forecast = WeeronlineForecastCoordinator(hass, entry, client)

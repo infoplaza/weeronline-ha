@@ -40,6 +40,7 @@ from homeassistant.helpers.selector import (
 
 from .api import (
     WeeronlineApiClient,
+    async_user_agent,
     WeeronlineAuthError,
     WeeronlineError,
     WeeronlineRateLimitError,
@@ -70,7 +71,11 @@ async def _async_validate(
     hass: HomeAssistant, api_key: str, latitude: float, longitude: float
 ) -> tuple[dict[str, Any] | None, dict[str, str]]:
     """Validate the key with a minimal forecast call. Returns (data, errors)."""
-    client = WeeronlineApiClient(async_get_clientsession(hass), api_key)
+    client = WeeronlineApiClient(
+        async_get_clientsession(hass),
+        api_key,
+        user_agent=await async_user_agent(hass),
+    )
     try:
         data = await client.async_get_forecast(
             latitude, longitude, max_hourly=0, max_daily=0
