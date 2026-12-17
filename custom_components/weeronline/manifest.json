@@ -1,6 +1,9 @@
 {
   "domain": "weeronline",
   "name": "Weeronline",
+  "categories": [
+    "weather_alerts.forecasts"
+  ],
   "codeowners": [
     "@maartenverheul"
   ],
