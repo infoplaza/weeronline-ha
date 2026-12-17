@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import time, timedelta
 from typing import Final
 
 DOMAIN: Final = "weeronline"
@@ -33,8 +33,20 @@ OBSERVATION_SOURCES: Final = [
     "agroexact",
 ]
 
-OBSERVATION_UPDATE_INTERVAL: Final = timedelta(minutes=10)
+# Observations are fetched when the station's next report is expected:
+# report time + the station's reporting period + a publishing delay, within
+# these bounds. The period is learned from consecutive reports; when a fetch
+# returns the same report again, the wait doubles up to the maximum.
+OBSERVATION_MIN_INTERVAL: Final = timedelta(minutes=10)
+OBSERVATION_MAX_INTERVAL: Final = timedelta(minutes=60)
+OBSERVATION_PUBLISH_DELAY: Final = timedelta(minutes=5)
 FORECAST_UPDATE_INTERVAL: Final = timedelta(minutes=30)
+
+# At night (Home Assistant's local time) both are fetched at most this often,
+# to save credits; the normal rhythm resumes when the night ends.
+NIGHT_START: Final = time(0, 0)
+NIGHT_END: Final = time(6, 0)
+NIGHT_INTERVAL: Final = timedelta(hours=1)
 
 # Waits after a 429. The per minute rate limit clears quickly; the monthly
 # call limit and the credit budget only with a new month or a bigger plan.

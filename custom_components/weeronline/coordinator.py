@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -16,6 +17,7 @@ from homeassistant.helpers.update_coordinator import (
     TimestampDataUpdateCoordinator,
     UpdateFailed,
 )
+from homeassistant.util import dt as dt_util
 
 from .api import (
     RateLimitReason,
@@ -33,7 +35,12 @@ from .const import (
     FORECAST_MAX_DAILY,
     FORECAST_MAX_HOURLY,
     FORECAST_UPDATE_INTERVAL,
-    OBSERVATION_UPDATE_INTERVAL,
+    NIGHT_END,
+    NIGHT_INTERVAL,
+    NIGHT_START,
+    OBSERVATION_MAX_INTERVAL,
+    OBSERVATION_MIN_INTERVAL,
+    OBSERVATION_PUBLISH_DELAY,
 )
 from .location import resolve_coordinates
 from .models import Observation, parse_observation
@@ -63,6 +70,22 @@ RATE_LIMIT_ISSUES = {
 def rate_limit_issue_id(entry: ConfigEntry) -> str:
     """Return the repair issue id for an entry's rate limit."""
     return f"rate_limit_{entry.entry_id}"
+
+
+def _night_interval(interval: timedelta) -> timedelta:
+    """Stretch an interval to at most hourly at night, but not past its end."""
+    now = dt_util.now()
+    if not NIGHT_START <= now.time() < NIGHT_END:
+        return interval
+    night_end = datetime.combine(now.date(), NIGHT_END, now.tzinfo)
+    # In UTC, so a DST change during the night is accounted for.
+    until_end = dt_util.as_utc(night_end) - dt_util.as_utc(now)
+    return max(interval, min(NIGHT_INTERVAL, until_end))
+
+
+def _clamp(interval: timedelta) -> timedelta:
+    """Keep an observation interval within the allowed bounds."""
+    return min(max(interval, OBSERVATION_MIN_INTERVAL), OBSERVATION_MAX_INTERVAL)
 
 
 class _LocationMixin:
@@ -131,9 +154,13 @@ class WeeronlineObservationCoordinator(
             _LOGGER,
             config_entry=entry,
             name=f"{DOMAIN} observations",
-            update_interval=OBSERVATION_UPDATE_INTERVAL,
+            update_interval=OBSERVATION_MIN_INTERVAL,
         )
         self.client = client
+        # (station id, report time) of the last report, and the wait planned
+        # after it before the night adjustment.
+        self._last_report: tuple[Any, datetime | None] | None = None
+        self._wait = OBSERVATION_MIN_INTERVAL
 
     async def _async_update_data(self) -> Observation:
         entry = self.config_entry
@@ -148,7 +175,33 @@ class WeeronlineObservationCoordinator(
                 max_distance=entry.options.get(CONF_MAX_DISTANCE, DEFAULT_MAX_DISTANCE),
             )
         )
-        return parse_observation(data)
+        observation = parse_observation(data)
+        self._wait = self._next_wait(observation)
+        self.update_interval = _night_interval(self._wait)
+        return observation
+
+    def _next_wait(self, observation: Observation) -> timedelta:
+        """Return the wait until the station's next report is expected."""
+        report = (observation.station_id, observation.observed_at)
+        previous = self._last_report
+        self._last_report = report
+
+        if observation.observed_at is None:
+            # No station nearby: the model fills in, nothing to wait for.
+            return OBSERVATION_MAX_INTERVAL
+        if report == previous:
+            # Same report again: it was too early, or the station is late.
+            return _clamp(self._wait * 2)
+        # Learn the reporting period from two reports of the same station.
+        period = (
+            _clamp(observation.observed_at - previous[1])
+            if previous is not None
+            and previous[0] == observation.station_id
+            and previous[1] is not None
+            else OBSERVATION_MIN_INTERVAL
+        )
+        expected = observation.observed_at + period + OBSERVATION_PUBLISH_DELAY
+        return _clamp(expected - dt_util.utcnow())
 
 
 class WeeronlineForecastCoordinator(
@@ -176,7 +229,7 @@ class WeeronlineForecastCoordinator(
 
     async def _async_update_data(self) -> dict[str, Any]:
         latitude, longitude = self._coordinates()
-        return await self._fetch(
+        data = await self._fetch(
             self.client.async_get_forecast(
                 latitude,
                 longitude,
@@ -184,3 +237,5 @@ class WeeronlineForecastCoordinator(
                 max_daily=FORECAST_MAX_DAILY,
             )
         )
+        self.update_interval = _night_interval(FORECAST_UPDATE_INTERVAL)
+        return data

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from unittest.mock import AsyncMock
 
 import pytest
@@ -23,6 +24,9 @@ from custom_components.weeronline.api import (
     WeeronlineConnectionError,
     WeeronlineRateLimitError,
 )
+from custom_components.weeronline.coordinator import _night_interval
+
+from .conftest import load_fixture
 
 WEATHER = "weather.utrecht"
 
@@ -306,3 +310,110 @@ async def test_followed_entity_missing_at_start(
     )
     await _setup(hass, entry)
     assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+def _knmi_report(minutes_after_1520: int) -> dict:
+    """The KNMI fixture with its report moved in time."""
+    data = load_fixture("observation_knmi.json")
+    data["observations"][0]["time"] += minutes_after_1520 * 60
+    return data
+
+
+async def test_observations_follow_station_reports(
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+    freezer,
+) -> None:
+    """The next fetch is planned for the station's next report."""
+    await _setup(hass, mock_config_entry)
+    coordinator = mock_config_entry.runtime_data.observation
+    # Report of 15:20 at 15:20; period unknown, assume 10 min: 15:20 + 10 + 5.
+    assert coordinator.update_interval == timedelta(minutes=15)
+
+    # Same report again: wait twice as long, at most an hour.
+    freezer.move_to("2026-12-10T15:35:00+00:00")
+    await coordinator.async_refresh()
+    assert coordinator.update_interval == timedelta(minutes=30)
+    await coordinator.async_refresh()
+    assert coordinator.update_interval == timedelta(minutes=60)
+    await coordinator.async_refresh()
+    assert coordinator.update_interval == timedelta(minutes=60)
+
+    # A new report 20 minutes after the previous one: period 20 minutes,
+    # next report expected 16:00, fetched at 16:05.
+    freezer.move_to("2026-12-10T15:42:00+00:00")
+    mock_client.async_get_observation.return_value = _knmi_report(20)
+    await coordinator.async_refresh()
+    assert coordinator.update_interval == timedelta(minutes=23)
+
+    # Back to every 10 minutes: never sooner than the minimum.
+    freezer.move_to("2026-12-10T15:52:00+00:00")
+    mock_client.async_get_observation.return_value = _knmi_report(30)
+    await coordinator.async_refresh()
+    assert coordinator.update_interval == timedelta(minutes=13)
+
+
+@pytest.mark.parametrize(
+    ("observation_fixture", "interval"),
+    [
+        # Hourly report of 15:00 at 15:20: next one is overdue, minimum wait.
+        ("observation_synop.json", 10),
+        # No station: nothing to wait for, the model fills in.
+        ("observation_none.json", 60),
+    ],
+)
+async def test_observation_interval_bounds(
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+    interval: int,
+) -> None:
+    """Intervals stay between 10 and 60 minutes."""
+    await _setup(hass, mock_config_entry)
+    coordinator = mock_config_entry.runtime_data.observation
+    assert coordinator.update_interval == timedelta(minutes=interval)
+
+
+@pytest.mark.parametrize(
+    ("local_time", "interval", "expected"),
+    [
+        # Day: unchanged.
+        ("2026-12-11T12:00:00+01:00", 10, 10),
+        # Night: at most hourly, longer waits are kept.
+        ("2026-12-11T01:30:00+01:00", 10, 60),
+        ("2026-12-11T00:00:00+01:00", 30, 60),
+        # Shortly before 06:00: wait until the night ends, never below normal.
+        ("2026-12-11T05:40:00+01:00", 10, 20),
+        ("2026-12-11T05:40:00+01:00", 30, 30),
+        ("2026-12-11T05:55:00+01:00", 10, 10),
+        ("2026-12-11T06:00:00+01:00", 10, 10),
+    ],
+)
+async def test_night_interval(
+    hass: HomeAssistant, freezer, local_time: str, interval: int, expected: int
+) -> None:
+    """Between 00:00 and 06:00 local time fetches are at most hourly."""
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    freezer.move_to(local_time)
+    assert _night_interval(timedelta(minutes=interval)) == timedelta(
+        minutes=expected
+    )
+
+
+async def test_forecast_slower_at_night(
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+    freezer,
+) -> None:
+    """The forecast is fetched hourly at night and every 30 minutes by day."""
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    await _setup(hass, mock_config_entry)
+    coordinator = mock_config_entry.runtime_data.forecast
+    freezer.move_to("2026-12-11T01:30:00+01:00")
+    await coordinator.async_refresh()
+    assert coordinator.update_interval == timedelta(minutes=60)
+    freezer.move_to("2026-12-11T08:00:00+01:00")
+    await coordinator.async_refresh()
+    assert coordinator.update_interval == timedelta(minutes=30)
