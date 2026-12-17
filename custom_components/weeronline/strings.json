@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Set up Weeronline",
-        "description": "Enter your Infoplaza Dataplatform API key and choose how to set the location. You can request a key at platform.infoplaza.com.",
+        "description": "The weather data comes from the Infoplaza Dataplatform and needs an API key. [Create a free account]({signup_url}) and copy your key from [API keys]({api_keys_url}). The free plan includes 5,000 credits per month, no credit card required.\n\nThen choose how to set the location.",
         "data": {
           "api_key": "[%key:common::config_flow::data::api_key%]",
           "name": "[%key:common::config_flow::data::name%]",

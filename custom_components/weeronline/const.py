@@ -10,6 +10,8 @@ ATTRIBUTION: Final = "Weather data provided by Infoplaza (Weeronline)"
 MANUFACTURER: Final = "Infoplaza"
 
 API_BASE_URL: Final = "https://api.infoplaza.com"
+SIGNUP_URL: Final = "https://platform.infoplaza.com/signup"
+API_KEYS_URL: Final = "https://platform.infoplaza.com/account/api-keys"
 
 CONF_OBSERVATION_SOURCE: Final = "observation_source"
 CONF_MAX_DISTANCE: Final = "max_distance"

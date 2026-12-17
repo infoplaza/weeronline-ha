@@ -47,6 +47,7 @@ from .api import (
 from .const import (
     CONF_LOCATION_TYPE,
     CONF_MAX_DISTANCE,
+    API_KEYS_URL,
     CONF_OBSERVATION_SOURCE,
     DEFAULT_MAX_DISTANCE,
     DEFAULT_OBSERVATION_SOURCE,
@@ -55,12 +56,14 @@ from .const import (
     LOCATION_TYPE_COORDINATES,
     LOCATION_TYPE_ENTITY,
     OBSERVATION_SOURCES,
+    SIGNUP_URL,
 )
 from .location import entity_coordinates, resolve_coordinates
 
 _LOGGER = logging.getLogger(__name__)
 
 API_KEY_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+USER_PLACEHOLDERS = {"signup_url": SIGNUP_URL, "api_keys_url": API_KEYS_URL}
 
 
 async def _async_validate(
@@ -103,7 +106,11 @@ class WeeronlineConfigFlow(ConfigFlow, domain=DOMAIN):
                 return await self.async_step_zone()
             return await self.async_step_coordinates()
 
-        return self.async_show_form(step_id="user", data_schema=self._user_schema())
+        return self.async_show_form(
+            step_id="user",
+            data_schema=self._user_schema(),
+            description_placeholders=USER_PLACEHOLDERS,
+        )
 
     async def async_step_zone(
         self, user_input: dict[str, Any] | None = None
@@ -181,6 +188,7 @@ class WeeronlineConfigFlow(ConfigFlow, domain=DOMAIN):
                 step_id="user",
                 data_schema=self._user_schema(),
                 errors=errors,
+                description_placeholders=USER_PLACEHOLDERS,
             )
         assert data is not None
         title = (

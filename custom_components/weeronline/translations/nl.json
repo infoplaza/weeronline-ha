@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Weeronline instellen",
-        "description": "Vul je Infoplaza Dataplatform API-sleutel in en kies hoe je de locatie instelt. Een sleutel vraag je aan via platform.infoplaza.com.",
+        "description": "De weerdata komt van het Infoplaza Dataplatform en daarvoor heb je een API-sleutel nodig. [Maak een gratis account aan]({signup_url}) en kopieer je sleutel bij [API-sleutels]({api_keys_url}). Het gratis abonnement bevat 5.000 credits per maand, zonder creditcard.\n\nKies daarna hoe je de locatie instelt.",
         "data": {
           "api_key": "API-sleutel",
           "name": "Naam",
