@@ -1,0 +1,136 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Weeronline",
+        "description": "Enter your Infoplaza Dataplatform API key and choose how to set the location. You can request a key at platform.infoplaza.com.",
+        "data": {
+          "api_key": "API key",
+          "name": "Name",
+          "location_type": "Location"
+        },
+        "data_description": {
+          "api_key": "Your personal Infoplaza Dataplatform API key.",
+          "name": "Optional. Defaults to the zone name, or the place name for a map point.",
+          "location_type": "Use a zone you already set up in Home Assistant, or pick a point on the map."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Authentication expired",
+        "description": "The API key for {name} was rejected. Enter a new key.",
+        "data": {
+          "api_key": "API key"
+        }
+      },
+      "coordinates": {
+        "title": "Choose a point on the map",
+        "data": {
+          "location": "Location"
+        },
+        "data_description": {
+          "location": "Observations come from the nearest station with data; forecasts are for this exact point."
+        }
+      },
+      "zone": {
+        "title": "Choose a zone",
+        "description": "The weather is shown for this zone's location. If you move the zone later, the weather follows.",
+        "data": {
+          "entity_id": "Zone"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "invalid_auth": "Invalid API key",
+      "rate_limited": "The API rate limit or credit budget was exceeded. Try again later.",
+      "unknown": "Unexpected error",
+      "no_location": "This zone has no known position."
+    },
+    "abort": {
+      "already_configured": "Location is already configured",
+      "reauth_successful": "Re-authentication was successful"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Observation settings",
+        "data": {
+          "observation_source": "Observation source",
+          "max_distance": "Maximum station distance"
+        },
+        "data_description": {
+          "observation_source": "Which station network to use for current conditions. The national 10-minute networks are more up to date than the worldwide SYNOP network.",
+          "max_distance": "Ignore stations further away than this. Model values are used when no station is found."
+        }
+      }
+    }
+  },
+  "selector": {
+    "observation_source": {
+      "options": {
+        "weather": "All land stations (worldwide, combined)",
+        "knmi-minutely": "KNMI, Netherlands (10 min)",
+        "kmi-minutely": "KMI/IRM, Belgium (10 min)",
+        "dmi-minutely": "DMI, Denmark (10 min)",
+        "meteofrance-minutely": "Météo-France (6 min)",
+        "meteoswiss-minutely": "MeteoSwiss (10 min)",
+        "geosphere-minutely": "GeoSphere Austria (10 min)",
+        "bufr-ground": "WMO SYNOP (worldwide, hourly)",
+        "gms": "GMS road weather stations, Netherlands",
+        "agroexact": "AgroExact agricultural stations"
+      }
+    },
+    "location_type": {
+      "options": {
+        "zone": "Home Assistant zone",
+        "coordinates": "Custom coordinates"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "dew_point": {
+        "name": "Dew point"
+      },
+      "pressure_change_3h": {
+        "name": "Pressure change (3h)"
+      },
+      "wind_gust": {
+        "name": "Wind gust"
+      },
+      "wind_bearing": {
+        "name": "Wind direction"
+      },
+      "visibility": {
+        "name": "Visibility"
+      },
+      "cloud_cover": {
+        "name": "Cloud cover"
+      },
+      "precipitation_1h": {
+        "name": "Precipitation (last hour)"
+      },
+      "global_radiation": {
+        "name": "Global radiation"
+      },
+      "sunshine_duration_1h": {
+        "name": "Sunshine (last hour)"
+      },
+      "weather_description": {
+        "name": "Present weather"
+      },
+      "station": {
+        "name": "Observation station"
+      },
+      "observation_time": {
+        "name": "Observation time"
+      }
+    }
+  },
+  "exceptions": {
+    "location_unknown": {
+      "message": "The position of the zone is unknown."
+    }
+  }
+}

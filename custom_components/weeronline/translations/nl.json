@@ -1,0 +1,136 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Weeronline instellen",
+        "description": "Vul je Infoplaza Dataplatform API-sleutel in en kies hoe je de locatie instelt. Een sleutel vraag je aan via platform.infoplaza.com.",
+        "data": {
+          "api_key": "API-sleutel",
+          "name": "Naam",
+          "location_type": "Locatie"
+        },
+        "data_description": {
+          "api_key": "Je persoonlijke Infoplaza Dataplatform API-sleutel.",
+          "name": "Optioneel. Standaard de naam van de zone, of de plaatsnaam bij een punt op de kaart.",
+          "location_type": "Gebruik een zone die je al in Home Assistant hebt, of kies een punt op de kaart."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Authenticatie verlopen",
+        "description": "De API-sleutel voor {name} is geweigerd. Vul een nieuwe sleutel in.",
+        "data": {
+          "api_key": "API-sleutel"
+        }
+      },
+      "coordinates": {
+        "title": "Kies een punt op de kaart",
+        "data": {
+          "location": "Locatie"
+        },
+        "data_description": {
+          "location": "Waarnemingen komen van het dichtstbijzijnde station met data; verwachtingen gelden voor dit exacte punt."
+        }
+      },
+      "zone": {
+        "title": "Kies een zone",
+        "description": "Het weer wordt getoond voor de locatie van deze zone. Verplaats je de zone later, dan volgt het weer.",
+        "data": {
+          "entity_id": "Zone"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Kan geen verbinding maken",
+      "invalid_auth": "Ongeldige API-sleutel",
+      "rate_limited": "De limiet of het tegoed van de API is overschreden. Probeer het later opnieuw.",
+      "unknown": "Onverwachte fout",
+      "no_location": "Van deze zone is geen positie bekend."
+    },
+    "abort": {
+      "already_configured": "Locatie is al geconfigureerd",
+      "reauth_successful": "Herauthenticatie geslaagd"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Instellingen waarnemingen",
+        "data": {
+          "observation_source": "Bron van waarnemingen",
+          "max_distance": "Maximale afstand tot station"
+        },
+        "data_description": {
+          "observation_source": "Welk stationsnetwerk wordt gebruikt voor het actuele weer. De nationale 10-minutennetwerken zijn actueler dan het wereldwijde SYNOP-netwerk.",
+          "max_distance": "Stations verder weg worden genegeerd. Zonder station worden modelwaarden gebruikt."
+        }
+      }
+    }
+  },
+  "selector": {
+    "observation_source": {
+      "options": {
+        "weather": "Alle landstations (wereldwijd, gecombineerd)",
+        "knmi-minutely": "KNMI, Nederland (10 min)",
+        "kmi-minutely": "KMI/IRM, België (10 min)",
+        "dmi-minutely": "DMI, Denemarken (10 min)",
+        "meteofrance-minutely": "Météo-France (6 min)",
+        "meteoswiss-minutely": "MeteoSwiss (10 min)",
+        "geosphere-minutely": "GeoSphere Oostenrijk (10 min)",
+        "bufr-ground": "WMO SYNOP (wereldwijd, per uur)",
+        "gms": "GMS-wegweerstations, Nederland",
+        "agroexact": "AgroExact-landbouwstations"
+      }
+    },
+    "location_type": {
+      "options": {
+        "zone": "Home Assistant-zone",
+        "coordinates": "Eigen coördinaten"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "dew_point": {
+        "name": "Dauwpunt"
+      },
+      "pressure_change_3h": {
+        "name": "Luchtdrukverandering (3u)"
+      },
+      "wind_gust": {
+        "name": "Windstoot"
+      },
+      "wind_bearing": {
+        "name": "Windrichting"
+      },
+      "visibility": {
+        "name": "Zicht"
+      },
+      "cloud_cover": {
+        "name": "Bewolking"
+      },
+      "precipitation_1h": {
+        "name": "Neerslag (afgelopen uur)"
+      },
+      "global_radiation": {
+        "name": "Globale straling"
+      },
+      "sunshine_duration_1h": {
+        "name": "Zonneschijn (afgelopen uur)"
+      },
+      "weather_description": {
+        "name": "Actueel weer"
+      },
+      "station": {
+        "name": "Waarnemingsstation"
+      },
+      "observation_time": {
+        "name": "Tijdstip waarneming"
+      }
+    }
+  },
+  "exceptions": {
+    "location_unknown": {
+      "message": "De positie van de zone is onbekend."
+    }
+  }
+}
