@@ -14,7 +14,7 @@ Current weather and forecasts from the [Infoplaza Dataplatform](https://platform
 Until the integration is in the HACS default list:
 
 1. In HACS, open the menu ⋮ → **Custom repositories**.
-2. Add `https://github.com/maartenverheul/ha-weeronline` with type **Integration**.
+2. Add `https://github.com/infoplaza/weeronline-ha` with type **Integration**.
 3. Search for **Weeronline**, download it and restart Home Assistant.
 
 ### Manual
@@ -41,7 +41,7 @@ Add the integration again for more locations.
 
 **Weather** `weather.<name>`: condition, temperature, apparent temperature, dew point, humidity, pressure, wind speed/gust/bearing, cloud coverage, visibility, UV index, plus hourly and daily forecasts.
 
-**Sensors** (from the station):
+**Sensors**: from the station, with the model's current value where the station has none (the `source` attribute says which):
 
 | Sensor | Enabled by default |
 |---|---|
@@ -50,17 +50,41 @@ Add the integration again for more locations.
 | Visibility, cloud cover | ✓ |
 | Precipitation (last hour), precipitation intensity | ✓ |
 | Present weather (WMO description, code in attributes) | ✓ |
+| Apparent temperature, precipitation probability, UV index (model) | ✓ |
 | Observation station (name, distance), observation time | ✓ (diagnostic) |
-| Pressure change (3 h), global radiation, sunshine (last hour) | ✗ |
+| Pressure change (3 h), global radiation, sunshine (last hour), nearest lightning | ✗ |
 
-A sensor is *unavailable* when the selected station doesn't report that value.
+A sensor is *unavailable* when neither the station nor the model has that value.
+
+## Dashboard card
+
+The integration includes a weather card with the Infoplaza weather icons. It is loaded automatically: no resource needs to be added. Pick **Weeronline weather** in the card picker, or:
+
+```yaml
+type: custom:weeronline-weather-card
+entity: weather.home
+# Optional:
+title: Weather
+show_current: true
+show_hourly: true
+hours: 8
+show_daily: true
+days: 5
+icon_theme: auto  # auto (follows the theme), light or dark
+```
+
+The weather entity exposes the icon code in its `icon_code` attribute, and in each forecast item, for use in other cards.
 
 ## Data and API usage
 
 | Call | Interval | Per day |
 |---|---|---|
-| `GET /v1/observations/point` | 10 min | 144 |
+| `GET /v1/observations/point` | When the station's next report is expected: 10 to 60 min | 24 to 144 |
 | `GET /v1/weather/forecast` | 30 min | 48 |
+
+Between 00:00 and 06:00 both are fetched at most hourly. The free plan has 5,000 credits per month; one location uses about 4,700 calls per month with a 10-minute station network, and about 2,000 with an hourly one.
+
+When the API returns *429*, fetching pauses: 1 minute for the per minute limit, 6 hours when the monthly call limit or the credits are used up. A repair issue explains the latter; reload the integration to retry at once.
 
 The API key is sent in the `X-API-Key` header, never in the URL.
 

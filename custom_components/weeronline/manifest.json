@@ -1,12 +1,18 @@
 {
   "domain": "weeronline",
   "name": "Weeronline",
-  "codeowners": ["@maartenverheul"],
+  "codeowners": [
+    "@maartenverheul"
+  ],
   "config_flow": true,
-  "documentation": "https://github.com/maartenverheul/ha-weeronline",
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
+  "documentation": "https://github.com/infoplaza/weeronline-ha",
   "integration_type": "service",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/maartenverheul/ha-weeronline/issues",
+  "issue_tracker": "https://github.com/infoplaza/weeronline-ha/issues",
   "requirements": [],
   "version": "0.1.0"
 }
