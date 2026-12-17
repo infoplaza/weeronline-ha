@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from homeassistant.components.weather import (
@@ -161,3 +162,42 @@ def condition_from_forecast_item(
     if daily:
         is_daytime = True
     return condition_from_cloud_cover(item.get("cloudCover"), is_daytime)
+
+
+# Infoplaza extended icon codes (see the icon set's icons.json): a letter for
+# the weather type, a variant number and D or N for day or night.
+ICON_CODE = re.compile(r"[A-Z]\d{3}[DN]")
+
+# A representative icon for each Home Assistant condition, used when the
+# condition comes from a station rather than from an icon code.
+CONDITION_ICON_CODES = {
+    ATTR_CONDITION_SUNNY: "A001",
+    ATTR_CONDITION_CLEAR_NIGHT: "A001",
+    ATTR_CONDITION_PARTLYCLOUDY: "A003",
+    ATTR_CONDITION_CLOUDY: "A005",
+    ATTR_CONDITION_FOG: "B003",
+    ATTR_CONDITION_WINDY: "B004",
+    ATTR_CONDITION_EXCEPTIONAL: "B004",
+    ATTR_CONDITION_RAINY: "D002",
+    ATTR_CONDITION_POURING: "D004",
+    ATTR_CONDITION_SNOWY_RAINY: "F002",
+    ATTR_CONDITION_SNOWY: "H002",
+    ATTR_CONDITION_HAIL: "I002",
+    ATTR_CONDITION_LIGHTNING: "K001",
+    ATTR_CONDITION_LIGHTNING_RAINY: "K003",
+}
+
+
+def icon_code(item: dict[str, Any]) -> str | None:
+    """Return the extended icon code of a forecast item, if valid."""
+    code = item.get("iconExtended")
+    if isinstance(code, str) and ICON_CODE.fullmatch(code):
+        return code
+    return None
+
+
+def icon_code_for_condition(condition: str | None, is_daytime: bool) -> str | None:
+    """Return an icon code that shows a Home Assistant condition."""
+    if (code := CONDITION_ICON_CODES.get(condition or "")) is None:
+        return None
+    return code + ("D" if is_daytime else "N")

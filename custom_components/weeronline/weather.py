@@ -26,6 +26,8 @@ from .conditions import (
     condition_from_cloud_cover,
     condition_from_forecast_item,
     condition_from_weather_code,
+    icon_code,
+    icon_code_for_condition,
     is_daytime_from_icon,
 )
 from .const import ATTRIBUTION
@@ -136,25 +138,43 @@ class WeeronlineWeather(
             return daytime
         return is_up(self.hass)
 
-    # -- current conditions ------------------------------------------------
-    @property
-    def condition(self) -> str | None:
-        """Return the current condition."""
+    def _condition(self, daytime: bool) -> tuple[str | None, bool]:
+        """Return the current condition and whether the station decided it."""
         obs = self._obs
-        daytime = self._is_daytime()
         if obs is not None:
             if condition := condition_from_weather_code(
                 obs.weather_table, obs.weather_code
             ):
-                return condition
+                return condition, True
             # Station reports no significant weather: use its cloud cover.
             if obs.weather_code is not None and obs.cloud_cover is not None:
-                return condition_from_cloud_cover(obs.cloud_cover / 100, daytime)
+                return (
+                    condition_from_cloud_cover(obs.cloud_cover / 100, daytime),
+                    True,
+                )
         if self._current:
-            return condition_from_forecast_item(self._current, daytime)
+            return condition_from_forecast_item(self._current, daytime), False
         if obs is not None and obs.cloud_cover is not None:
-            return condition_from_cloud_cover(obs.cloud_cover / 100, daytime)
-        return None
+            return condition_from_cloud_cover(obs.cloud_cover / 100, daytime), True
+        return None, False
+
+    # -- current conditions ------------------------------------------------
+    @property
+    def condition(self) -> str | None:
+        """Return the current condition."""
+        return self._condition(self._is_daytime())[0]
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the Infoplaza icon code of the current weather.
+
+        The model's own icon when the model decides the condition; when the
+        station does, an icon that matches the station's condition.
+        """
+        daytime = self._is_daytime()
+        condition, from_station = self._condition(daytime)
+        code = None if from_station else icon_code(self._current)
+        return {"icon_code": code or icon_code_for_condition(condition, daytime)}
 
     @property
     def native_temperature(self) -> float | None:
@@ -225,12 +245,13 @@ class WeeronlineWeather(
             if (time := _iso(item.get("time"))) is None:
                 continue
             daytime = is_daytime_from_icon(item)
+            condition = condition_from_forecast_item(
+                item, True if daytime is None else daytime
+            )
             forecasts.append(
                 Forecast(
                     datetime=time,
-                    condition=condition_from_forecast_item(
-                        item, True if daytime is None else daytime
-                    ),
+                    condition=condition,
                     is_daytime=daytime,
                     native_temperature=item.get("temperature"),
                     native_apparent_temperature=item.get("apparentTemperature"),
@@ -244,6 +265,8 @@ class WeeronlineWeather(
                     uv_index=item.get("uvIndex"),
                     precipitation_probability=_pct(item.get("precipProbability")),
                     native_precipitation=item.get("precipIntensity"),
+                    icon_code=icon_code(item)  # type: ignore[typeddict-unknown-key]
+                    or icon_code_for_condition(condition, daytime is not False),
                 )
             )
         return forecasts
@@ -255,10 +278,11 @@ class WeeronlineWeather(
         for item in data.get("daily") or []:
             if (time := _iso(item.get("time"))) is None:
                 continue
+            condition = condition_from_forecast_item(item, True, daily=True)
             forecasts.append(
                 Forecast(
                     datetime=time,
-                    condition=condition_from_forecast_item(item, True, daily=True),
+                    condition=condition,
                     native_temperature=item.get("temperatureHigh"),
                     native_templow=item.get("temperatureLow"),
                     native_apparent_temperature=item.get("apparentTemperature"),
@@ -272,6 +296,8 @@ class WeeronlineWeather(
                     precipitation_probability=_pct(item.get("precipProbability")),
                     # Daily precipIntensity is the expected total for the day (mm).
                     native_precipitation=item.get("precipIntensity"),
+                    icon_code=icon_code(item)  # type: ignore[typeddict-unknown-key]
+                    or icon_code_for_condition(condition, True),
                 )
             )
         return forecasts

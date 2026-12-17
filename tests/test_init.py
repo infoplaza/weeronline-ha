@@ -133,6 +133,8 @@ async def test_weather_uses_station_values(
     assert state is not None
     # wawa 58: drizzle and rain, moderate or heavy
     assert state.state == "rainy"
+    # The station decides, so the icon shows rain rather than the model's icon
+    assert state.attributes["icon_code"] == "D002D"
     assert state.attributes["temperature"] == 10.2  # station, model says 10.3
     assert state.attributes["humidity"] == 93
     assert state.attributes["pressure"] == 1002.02
@@ -157,6 +159,8 @@ async def test_weather_falls_back_to_model(
     assert state.attributes["humidity"] == 93.0
     assert state.attributes["cloud_coverage"] == 75.0
     assert state.attributes["uv_index"] == 0.05
+    # The model decides, so its own icon code is used
+    assert state.attributes["icon_code"] == "J003D"
 
     temperature = hass.states.get("sensor.utrecht_temperature")
     assert temperature.state == "10.3"
@@ -249,6 +253,8 @@ async def test_forecasts(
     assert items[0]["condition"] == "rainy"  # 0.52 mm/h at 65%
     assert items[0]["precipitation_probability"] == 65.0
     assert items[0]["is_daytime"] is True
+    assert items[0]["icon_code"] == "D002D"
+    assert items[1]["icon_code"] == "D001N"
     # 0.2 mm/h at 45%: dry, overcast
     assert items[1]["condition"] == "cloudy"
     assert items[1]["is_daytime"] is False
@@ -266,6 +272,7 @@ async def test_forecasts(
     assert items[0]["precipitation"] == 9.1
     assert items[0]["condition"] == "rainy"
     assert items[1]["condition"] == "partlycloudy"
+    assert [item["icon_code"] for item in items] == ["D002D", "C001D"]
 
 
 async def test_follows_zone(hass: HomeAssistant, mock_client: AsyncMock) -> None:

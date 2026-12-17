@@ -2,10 +2,17 @@
 
 from __future__ import annotations
 
+import hashlib
+from pathlib import Path
+
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import CONF_API_KEY, Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
 
 from .api import WeeronlineApiClient
 from .const import DOMAIN
@@ -18,6 +25,24 @@ from .coordinator import (
 )
 
 PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.WEATHER]
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+# The dashboard card and the Infoplaza weather icons it shows.
+FRONTEND_DIR = Path(__file__).parent / "frontend"
+FRONTEND_URL = "/weeronline"
+CARD_FILE = "weeronline-weather-card.js"
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Serve the dashboard card and load it in the frontend."""
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(FRONTEND_URL, str(FRONTEND_DIR), cache_headers=True)]
+    )
+    # The file's hash in the URL makes browsers load a changed card.
+    card = await hass.async_add_executor_job((FRONTEND_DIR / CARD_FILE).read_bytes)
+    version = hashlib.sha256(card).hexdigest()[:8]
+    add_extra_js_url(hass, f"{FRONTEND_URL}/{CARD_FILE}?v={version}")
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: WeeronlineConfigEntry) -> bool:

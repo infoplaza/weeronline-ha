@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 
 from custom_components.weeronline.conditions import (
+    CONDITION_ICON_CODES,
     condition_from_forecast_item,
     condition_from_weather_code,
+    icon_code,
+    icon_code_for_condition,
 )
 from custom_components.weeronline.models import model_current, parse_observation
 
@@ -118,3 +122,22 @@ def test_model_current_no_matching_hour() -> None:
     assert "uvIndex" not in current
     assert current["temperature"] == 10.3
     assert model_current(forecast, _at(14, 59)).get("cloudCover") is None
+
+
+def test_icon_codes() -> None:
+    """Icon codes are validated and every condition has one."""
+    assert icon_code({"iconExtended": "A005D"}) == "A005D"
+    assert icon_code({"iconExtended": "../x"}) is None
+    assert icon_code({}) is None
+    assert icon_code_for_condition("clear-night", False) == "A001N"
+    assert icon_code_for_condition("pouring", True) == "D004D"
+    assert icon_code_for_condition(None, True) is None
+
+
+def test_condition_icons_exist() -> None:
+    """Every mapped icon is shipped in both variants, day and night."""
+    icons = Path(__file__).parents[1] / "custom_components/weeronline/frontend/icons"
+    for code in CONDITION_ICON_CODES.values():
+        for variant in ("light", "dark"):
+            for suffix in ("D", "N"):
+                assert (icons / variant / f"{code}{suffix}.svg").is_file()
