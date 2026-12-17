@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import time
+from enum import StrEnum
 from typing import Any
 
 import aiohttp
 
-from .const import API_BASE_URL
+from .const import API_BASE_URL, RATE_LIMIT_EXHAUSTED_WAIT, RATE_LIMIT_MINUTE_WAIT
 
 
 class WeeronlineError(Exception):
@@ -22,8 +24,57 @@ class WeeronlineAuthError(WeeronlineError):
     """Raised when the API key is missing, invalid or not allowed."""
 
 
+class RateLimitReason(StrEnum):
+    """Why the API answered 429."""
+
+    MINUTE = "minute"  # requests per minute; clears by itself
+    CALLS = "calls"  # requests per month
+    CREDITS = "credits"  # credits per month
+    UNKNOWN = "unknown"
+
+
 class WeeronlineRateLimitError(WeeronlineError):
-    """Raised when the rate limit or credit budget is exceeded."""
+    """Raised when the rate limit, call limit or credit budget is exceeded."""
+
+    def __init__(
+        self,
+        message: str,
+        retry_after: float,
+        reason: RateLimitReason = RateLimitReason.UNKNOWN,
+    ) -> None:
+        """Initialize with the seconds to wait before calling the API again."""
+        super().__init__(message)
+        self.retry_after = retry_after
+        self.reason = reason
+
+
+def _reached(usage: dict[str, Any], limits: dict[str, Any], key: str) -> bool:
+    used, limit = usage.get(key), limits.get(key)
+    return (
+        isinstance(used, (int, float))
+        and isinstance(limit, (int, float))
+        and used >= limit
+    )
+
+
+def _rate_limit_reason(payload: Any) -> RateLimitReason:
+    """Return which limit a 429 response reports.
+
+    Responses carry the usage and limits of the organization in
+    meta.usage and meta.limits; the "No credits left" response has none.
+    """
+    if not isinstance(payload, dict):
+        return RateLimitReason.UNKNOWN
+    meta = payload.get("meta") or {}
+    usage = meta.get("usage") or {}
+    limits = meta.get("limits") or {}
+    if _reached(usage, limits, "calls"):
+        return RateLimitReason.CALLS
+    if _reached(usage, limits, "rate"):
+        return RateLimitReason.MINUTE
+    if not usage or _reached(usage, limits, "credits"):
+        return RateLimitReason.CREDITS
+    return RateLimitReason.UNKNOWN
 
 
 class WeeronlineApiClient:
@@ -41,9 +92,17 @@ class WeeronlineApiClient:
         self._api_key = api_key
         self._base_url = base_url.rstrip("/")
         self._timeout = aiohttp.ClientTimeout(total=timeout)
+        # After a 429 no calls are made until this time.monotonic() value.
+        self._blocked_until = 0.0
+        self._blocked_message = ""
+        self._blocked_reason = RateLimitReason.UNKNOWN
 
     async def _get(self, path: str, params: dict[str, Any]) -> dict[str, Any]:
         """Perform a GET request and return the unwrapped JSON payload."""
+        if (wait := self._blocked_until - time.monotonic()) > 0:
+            raise WeeronlineRateLimitError(
+                self._blocked_message, wait, self._blocked_reason
+            )
         try:
             async with self._session.get(
                 f"{self._base_url}{path}",
@@ -54,7 +113,23 @@ class WeeronlineApiClient:
                 if resp.status in (401, 403):
                     raise WeeronlineAuthError(f"Authentication failed ({resp.status})")
                 if resp.status == 429:
-                    raise WeeronlineRateLimitError("Rate limit or credits exceeded")
+                    try:
+                        body = await resp.json(content_type=None)
+                    except ValueError:
+                        body = None
+                    reason = _rate_limit_reason(body)
+                    wait = (
+                        RATE_LIMIT_MINUTE_WAIT
+                        if reason is RateLimitReason.MINUTE
+                        else RATE_LIMIT_EXHAUSTED_WAIT
+                    ).total_seconds()
+                    error = body.get("error") if isinstance(body, dict) else None
+                    self._blocked_message = (error or {}).get(
+                        "message", "Rate limit or credits exceeded"
+                    )
+                    self._blocked_reason = reason
+                    self._blocked_until = time.monotonic() + wait
+                    raise WeeronlineRateLimitError(self._blocked_message, wait, reason)
                 if resp.status >= 400:
                     text = await resp.text()
                     raise WeeronlineConnectionError(

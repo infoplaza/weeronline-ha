@@ -72,12 +72,15 @@ async def test_user_flow(hass: HomeAssistant, mock_client: AsyncMock) -> None:
     [
         (WeeronlineAuthError, "invalid_auth"),
         (WeeronlineConnectionError, "cannot_connect"),
-        (WeeronlineRateLimitError, "rate_limited"),
+        (WeeronlineRateLimitError("Call limit reached", 21600), "rate_limited"),
         (ValueError, "unknown"),
     ],
 )
 async def test_user_flow_errors(
-    hass: HomeAssistant, mock_client: AsyncMock, side_effect: type, error: str
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+    side_effect: type | Exception,
+    error: str,
 ) -> None:
     """Errors are shown and the user can recover."""
     mock_client.async_get_forecast.side_effect = side_effect

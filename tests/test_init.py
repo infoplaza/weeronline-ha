@@ -14,11 +14,14 @@ from homeassistant.components.weather import (
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.weeronline.api import (
+    RateLimitReason,
     WeeronlineAuthError,
     WeeronlineConnectionError,
+    WeeronlineRateLimitError,
 )
 
 WEATHER = "weather.utrecht"
@@ -58,6 +61,63 @@ async def test_connection_failure_retries(
     mock_client.async_get_forecast.side_effect = WeeronlineConnectionError
     await _setup(hass, mock_config_entry)
     assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_rate_limit_delays_next_fetch(
+    hass: HomeAssistant, mock_client: AsyncMock, mock_config_entry: MockConfigEntry
+) -> None:
+    """After a 429 the next fetch waits and a repair issue explains why."""
+    await _setup(hass, mock_config_entry)
+    coordinator = mock_config_entry.runtime_data.observation
+    issue_id = f"rate_limit_{mock_config_entry.entry_id}"
+    message = "Call limit 10000 calls/month reached."
+    mock_client.async_get_observation.side_effect = WeeronlineRateLimitError(
+        message, 21600, RateLimitReason.CALLS
+    )
+    await coordinator.async_refresh()
+    assert not coordinator.last_update_success
+    assert coordinator.last_exception.retry_after == 21600
+
+    issue = ir.async_get(hass).async_get_issue("weeronline", issue_id)
+    assert issue is not None
+    assert issue.translation_key == "call_limit_reached"
+    assert issue.translation_placeholders == {"name": "Utrecht", "message": message}
+
+    # The next successful fetch, of either kind, removes the issue.
+    await mock_config_entry.runtime_data.forecast.async_refresh()
+    assert ir.async_get(hass).async_get_issue("weeronline", issue_id) is None
+
+
+async def test_minute_rate_limit_has_no_issue(
+    hass: HomeAssistant, mock_client: AsyncMock, mock_config_entry: MockConfigEntry
+) -> None:
+    """The per minute limit clears by itself: no repair issue."""
+    await _setup(hass, mock_config_entry)
+    coordinator = mock_config_entry.runtime_data.observation
+    mock_client.async_get_observation.side_effect = WeeronlineRateLimitError(
+        "Rate limit 100 calls/minute reached.", 60, RateLimitReason.MINUTE
+    )
+    await coordinator.async_refresh()
+    assert coordinator.last_exception.retry_after == 60
+    issue_id = f"rate_limit_{mock_config_entry.entry_id}"
+    assert ir.async_get(hass).async_get_issue("weeronline", issue_id) is None
+
+
+async def test_remove_entry_removes_issue(
+    hass: HomeAssistant, mock_client: AsyncMock, mock_config_entry: MockConfigEntry
+) -> None:
+    """Deleting the entry also deletes its repair issue."""
+    mock_client.async_get_observation.side_effect = WeeronlineRateLimitError(
+        "No credits left.", 21600, RateLimitReason.CREDITS
+    )
+    await _setup(hass, mock_config_entry)
+    assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
+    issue_id = f"rate_limit_{mock_config_entry.entry_id}"
+    issue = ir.async_get(hass).async_get_issue("weeronline", issue_id)
+    assert issue.translation_key == "no_credits_left"
+
+    await hass.config_entries.async_remove(mock_config_entry.entry_id)
+    assert ir.async_get(hass).async_get_issue("weeronline", issue_id) is None
 
 
 async def test_weather_uses_station_values(

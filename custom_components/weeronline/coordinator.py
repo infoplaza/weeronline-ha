@@ -3,19 +3,27 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Awaitable
 from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     TimestampDataUpdateCoordinator,
     UpdateFailed,
 )
 
-from .api import WeeronlineApiClient, WeeronlineAuthError, WeeronlineError
+from .api import (
+    RateLimitReason,
+    WeeronlineApiClient,
+    WeeronlineAuthError,
+    WeeronlineError,
+    WeeronlineRateLimitError,
+)
 from .const import (
     CONF_MAX_DISTANCE,
     CONF_OBSERVATION_SOURCE,
@@ -44,9 +52,21 @@ class WeeronlineData:
 
 type WeeronlineConfigEntry = ConfigEntry[WeeronlineData]
 
+# Repair issue per limit that does not clear by itself.
+RATE_LIMIT_ISSUES = {
+    RateLimitReason.CALLS: "call_limit_reached",
+    RateLimitReason.CREDITS: "no_credits_left",
+    RateLimitReason.UNKNOWN: "rate_limited",
+}
+
+
+def rate_limit_issue_id(entry: ConfigEntry) -> str:
+    """Return the repair issue id for an entry's rate limit."""
+    return f"rate_limit_{entry.entry_id}"
+
 
 class _LocationMixin:
-    """Resolve the entry's location, keeping the last known one for zones."""
+    """Resolve the entry's location and call the API for it."""
 
     hass: HomeAssistant
     config_entry: WeeronlineConfigEntry
@@ -61,6 +81,35 @@ class _LocationMixin:
                 translation_domain=DOMAIN, translation_key="location_unknown"
             )
         return self._last_coordinates
+
+    async def _fetch[T](self, request: Awaitable[T]) -> T:
+        """Await an API call, mapping errors and keeping the repair issue."""
+        entry = self.config_entry
+        issue_id = rate_limit_issue_id(entry)
+        try:
+            result = await request
+        except WeeronlineAuthError as err:
+            raise ConfigEntryAuthFailed(str(err)) from err
+        except WeeronlineRateLimitError as err:
+            if (translation_key := RATE_LIMIT_ISSUES.get(err.reason)) is not None:
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    issue_id,
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.ERROR,
+                    translation_key=translation_key,
+                    translation_placeholders={
+                        "name": entry.title,
+                        "message": str(err),
+                    },
+                    learn_more_url="https://platform.infoplaza.com/",
+                )
+            raise UpdateFailed(str(err), retry_after=err.retry_after) from err
+        except WeeronlineError as err:
+            raise UpdateFailed(str(err)) from err
+        ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+        return result
 
 
 class WeeronlineObservationCoordinator(
@@ -89,8 +138,8 @@ class WeeronlineObservationCoordinator(
     async def _async_update_data(self) -> Observation:
         entry = self.config_entry
         latitude, longitude = self._coordinates()
-        try:
-            data = await self.client.async_get_observation(
+        data = await self._fetch(
+            self.client.async_get_observation(
                 latitude,
                 longitude,
                 source=entry.options.get(
@@ -98,10 +147,7 @@ class WeeronlineObservationCoordinator(
                 ),
                 max_distance=entry.options.get(CONF_MAX_DISTANCE, DEFAULT_MAX_DISTANCE),
             )
-        except WeeronlineAuthError as err:
-            raise ConfigEntryAuthFailed(str(err)) from err
-        except WeeronlineError as err:
-            raise UpdateFailed(str(err)) from err
+        )
         return parse_observation(data)
 
 
@@ -130,14 +176,11 @@ class WeeronlineForecastCoordinator(
 
     async def _async_update_data(self) -> dict[str, Any]:
         latitude, longitude = self._coordinates()
-        try:
-            return await self.client.async_get_forecast(
+        return await self._fetch(
+            self.client.async_get_forecast(
                 latitude,
                 longitude,
                 max_hourly=FORECAST_MAX_HOURLY,
                 max_daily=FORECAST_MAX_DAILY,
             )
-        except WeeronlineAuthError as err:
-            raise ConfigEntryAuthFailed(str(err)) from err
-        except WeeronlineError as err:
-            raise UpdateFailed(str(err)) from err
+        )

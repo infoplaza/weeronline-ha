@@ -42,7 +42,7 @@
     "error": {
       "cannot_connect": "Kan geen verbinding maken",
       "invalid_auth": "Ongeldige API-sleutel",
-      "rate_limited": "De limiet of het tegoed van de API is overschreden. Probeer het later opnieuw.",
+      "rate_limited": "De limiet of de credits van de API zijn overschreden. Probeer het later opnieuw.",
       "unknown": "Onverwachte fout",
       "no_location": "Van deze zone is geen positie bekend."
     },
@@ -143,6 +143,20 @@
   "exceptions": {
     "location_unknown": {
       "message": "De positie van de zone is onbekend."
+    }
+  },
+  "issues": {
+    "call_limit_reached": {
+      "title": "Weeronline: maandelijkse limiet bereikt",
+      "description": "De Infoplaza Dataplatform API-sleutel voor {name} heeft de maandelijkse limiet van het aantal aanroepen bereikt. Het ophalen van weerdata is gepauzeerd.\n\nDe API meldt: {message}\n\nVerhoog de limiet van je abonnement via platform.infoplaza.com of wacht tot volgende maand. De integratie probeert het elke 6 uur opnieuw; herlaad de integratie om het meteen te proberen."
+    },
+    "no_credits_left": {
+      "title": "Weeronline: geen credits meer",
+      "description": "Het Infoplaza Dataplatform-account voor {name} heeft geen credits meer. Het ophalen van weerdata is gepauzeerd.\n\nDe API meldt: {message}\n\nVul je credits aan via platform.infoplaza.com of wacht tot volgende maand. De integratie probeert het elke 6 uur opnieuw; herlaad de integratie om het meteen te proberen."
+    },
+    "rate_limited": {
+      "title": "Weeronline: API-limiet bereikt",
+      "description": "De Infoplaza Dataplatform API weigert de aanvragen voor {name} omdat een limiet van je abonnement is bereikt. Het ophalen van weerdata is gepauzeerd.\n\nDe API meldt: {message}\n\nBekijk je verbruik via platform.infoplaza.com. De integratie probeert het elke 6 uur opnieuw; herlaad de integratie om het meteen te proberen."
     }
   }
 }

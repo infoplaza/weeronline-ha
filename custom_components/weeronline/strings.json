@@ -144,5 +144,19 @@
     "location_unknown": {
       "message": "The position of the zone is unknown."
     }
+  },
+  "issues": {
+    "call_limit_reached": {
+      "title": "Weeronline: monthly call limit reached",
+      "description": "The Infoplaza Dataplatform API key used for {name} has reached its monthly call limit, so the weather data is paused.\n\nThe API said: {message}\n\nRaise the limit of your plan at platform.infoplaza.com or wait until next month. The integration tries again every 6 hours; reload it to try right away."
+    },
+    "no_credits_left": {
+      "title": "Weeronline: no credits left",
+      "description": "The Infoplaza Dataplatform account used for {name} has no credits left, so the weather data is paused.\n\nThe API said: {message}\n\nAdd credits to your account at platform.infoplaza.com or wait until next month. The integration tries again every 6 hours; reload it to try right away."
+    },
+    "rate_limited": {
+      "title": "Weeronline: API limit reached",
+      "description": "The Infoplaza Dataplatform API rejects the requests for {name} because a limit of your plan was reached, so the weather data is paused.\n\nThe API said: {message}\n\nCheck your usage at platform.infoplaza.com. The integration tries again every 6 hours; reload it to try right away."
+    }
   }
 }
