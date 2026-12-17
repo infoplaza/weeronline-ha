@@ -28,6 +28,12 @@ def auto_enable_custom_integrations(enable_custom_integrations):
     return
 
 
+@pytest.fixture(autouse=True)
+def frozen_time(freezer):
+    """Run at the time of the fixtures: KNMI observation of 15:20 UTC."""
+    freezer.move_to("2026-12-10T15:20:00+00:00")
+
+
 @pytest.fixture
 def mock_config_entry() -> MockConfigEntry:
     """Return a config entry."""

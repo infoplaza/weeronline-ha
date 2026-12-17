@@ -87,11 +87,27 @@ async def test_weather_falls_back_to_model(
     """Without a station nearby the model's current conditions are used."""
     await _setup(hass, mock_config_entry)
     state = hass.states.get(WEATHER)
-    assert state.state == "sunny"  # cloud cover 8%, daytime icon
+    # Cloud cover of the current hour (75%), not `currently` (okta / 100)
+    assert state.state == "cloudy"
     assert state.attributes["temperature"] == 10.3
     assert state.attributes["humidity"] == 93.0
-    assert state.attributes["cloud_coverage"] == 8.0
-    assert hass.states.get("sensor.utrecht_temperature").state == STATE_UNAVAILABLE
+    assert state.attributes["cloud_coverage"] == 75.0
+    assert state.attributes["uv_index"] == 0.05
+
+    temperature = hass.states.get("sensor.utrecht_temperature")
+    assert temperature.state == "10.3"
+    assert temperature.attributes["source"] == "model"
+    assert hass.states.get("sensor.utrecht_cloud_cover").state == "75.0"
+    assert hass.states.get("sensor.utrecht_wind_direction").state == "282.5"
+    # Station-only values stay unavailable
+    assert (
+        hass.states.get("sensor.utrecht_observation_station").state
+        == STATE_UNAVAILABLE
+    )
+    assert (
+        hass.states.get("sensor.utrecht_precipitation_last_hour").state
+        == STATE_UNAVAILABLE
+    )
 
 
 @pytest.mark.parametrize("observation_fixture", ["observation_synop.json"])
@@ -101,7 +117,7 @@ async def test_synop_no_weather_uses_model_condition(
     """A SYNOP station without cloud cover reports ww=0: use the model."""
     await _setup(hass, mock_config_entry)
     state = hass.states.get(WEATHER)
-    assert state.state == "sunny"
+    assert state.state == "cloudy"
     assert state.attributes["temperature"] == 11.9
     # Wind from the station, gust from maximumWindGust10m10min
     assert state.attributes["wind_gust_speed"] == pytest.approx(33.84, abs=0.01)
@@ -116,6 +132,9 @@ async def test_wawa_offset(
     assert hass.states.get(WEATHER).state == "rainy"
     # Station without wind: wind from the model
     assert hass.states.get(WEATHER).attributes["wind_bearing"] == 282.5
+    bearing = hass.states.get("sensor.utrecht_wind_direction")
+    assert bearing.state == "282.5"
+    assert bearing.attributes["source"] == "model"
 
 
 async def test_sensors(
@@ -123,7 +142,15 @@ async def test_sensors(
 ) -> None:
     """Observation sensors expose station values."""
     await _setup(hass, mock_config_entry)
-    assert hass.states.get("sensor.utrecht_temperature").state == "10.2"
+    temperature = hass.states.get("sensor.utrecht_temperature")
+    assert temperature.state == "10.2"
+    assert temperature.attributes["source"] == "station"
+    # Model-only sensors
+    assert hass.states.get("sensor.utrecht_apparent_temperature").state == "10.3"
+    assert (
+        hass.states.get("sensor.utrecht_precipitation_probability").state == "0.0"
+    )
+    assert hass.states.get("sensor.utrecht_uv_index").state == "0.05"
     assert hass.states.get("sensor.utrecht_humidity").state == "93.0"
     assert hass.states.get("sensor.utrecht_precipitation_last_hour").state == "0.79"
     assert hass.states.get("sensor.utrecht_cloud_cover").state == "100.0"

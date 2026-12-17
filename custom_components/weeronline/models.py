@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
+from homeassistant.util import dt as dt_util
+
 
 def _first(values: dict[str, Any], *keys: str) -> float | None:
     """Return the first numeric value found for one of the keys."""
@@ -103,6 +105,43 @@ def _present_weather(
             code -= 100
         return "4677", code, _first_str(values, "weatherTypeDescription")
     return None, None, _first_str(values, "weatherTypeDescription")
+
+
+def current_hour(
+    forecast: dict[str, Any], now: datetime | None = None
+) -> dict[str, Any] | None:
+    """Return the hourly forecast item covering now, if there is one.
+
+    The first item is not always the current hour: for some locations the
+    list starts hours earlier (at local midnight), and the forecast is only
+    refreshed every 30 minutes.
+    """
+    timestamp = (now or dt_util.utcnow()).timestamp()
+    for item in forecast.get("hourly") or []:
+        start = item.get("time")
+        if isinstance(start, (int, float)) and start <= timestamp < start + 3600:
+            return item
+    return None
+
+
+def model_current(
+    forecast: dict[str, Any] | None, now: datetime | None = None
+) -> dict[str, Any]:
+    """Return the model's current conditions from a forecast response.
+
+    `currently` has no UV index or radiation, and its cloud cover is not
+    usable: sometimes missing, sometimes a station's okta divided by 100
+    (8 okta comes out as 0.08). Those come from the current hour instead.
+    """
+    if not forecast:
+        return {}
+    current = dict(forecast.get("currently") or {})
+    current.pop("cloudCover", None)
+    if (hour := current_hour(forecast, now)) is not None:
+        for key in ("cloudCover", "uvIndex", "globalRadiation"):
+            if key in hour:
+                current[key] = hour[key]
+    return current
 
 
 def parse_observation(data: dict[str, Any]) -> Observation:

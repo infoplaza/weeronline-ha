@@ -125,6 +125,18 @@
       },
       "observation_time": {
         "name": "Observation time"
+      },
+      "apparent_temperature": {
+        "name": "Apparent temperature"
+      },
+      "precipitation_probability": {
+        "name": "Precipitation probability"
+      },
+      "uv_index": {
+        "name": "UV index"
+      },
+      "lightning_distance": {
+        "name": "Nearest lightning"
       }
     }
   },

@@ -16,6 +16,7 @@ from homeassistant.components.sensor import (
 from homeassistant.const import (
     DEGREE,
     PERCENTAGE,
+    UV_INDEX,
     EntityCategory,
     UnitOfIrradiance,
     UnitOfLength,
@@ -33,15 +34,42 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import ATTRIBUTION
 from .coordinator import WeeronlineConfigEntry, WeeronlineObservationCoordinator
 from .entity import device_info
-from .models import Observation
+from .models import Observation, model_current
+
+type SensorValue = float | str | datetime | None
+
+
+def _num(key: str) -> Callable[[dict[str, Any]], float | None]:
+    """Read a number from the model's current conditions."""
+
+    def get(current: dict[str, Any]) -> float | None:
+        value = current.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return value
+        return None
+
+    return get
+
+
+def _pct(key: str) -> Callable[[dict[str, Any]], float | None]:
+    """Read a 0-1 fraction from the model's current conditions as percent."""
+    get = _num(key)
+    return lambda current: None if (v := get(current)) is None else round(v * 100, 1)
 
 
 @dataclass(frozen=True, kw_only=True)
 class WeeronlineSensorEntityDescription(SensorEntityDescription):
-    """Describes a Weeronline observation sensor."""
+    """Describes a Weeronline sensor.
 
-    value_fn: Callable[[Observation], float | str | datetime | None]
-    attrs_fn: Callable[[Observation], dict[str, Any]] | None = None
+    value_fn reads the station observation, model_fn the model's current
+    conditions. With both, the station wins and the model fills its gaps.
+    """
+
+    value_fn: Callable[[Observation], SensorValue] | None = None
+    model_fn: Callable[[dict[str, Any]], SensorValue] | None = None
+    attrs_fn: (
+        Callable[[Observation | None, dict[str, Any]], dict[str, Any]] | None
+    ) = None
 
 
 SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
@@ -51,6 +79,15 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         value_fn=lambda o: o.temperature,
+        model_fn=_num("temperature"),
+    ),
+    WeeronlineSensorEntityDescription(
+        key="apparent_temperature",
+        translation_key="apparent_temperature",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        model_fn=_num("apparentTemperature"),
     ),
     WeeronlineSensorEntityDescription(
         key="dew_point",
@@ -59,6 +96,7 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         value_fn=lambda o: o.dew_point,
+        model_fn=_num("dewPoint"),
     ),
     WeeronlineSensorEntityDescription(
         key="humidity",
@@ -66,6 +104,7 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
         value_fn=lambda o: o.humidity,
+        model_fn=_pct("humidity"),
     ),
     WeeronlineSensorEntityDescription(
         key="pressure",
@@ -73,6 +112,7 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfPressure.HPA,
         value_fn=lambda o: o.pressure,
+        model_fn=_num("pressure"),
     ),
     WeeronlineSensorEntityDescription(
         key="pressure_change_3h",
@@ -88,6 +128,7 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfSpeed.METERS_PER_SECOND,
         value_fn=lambda o: o.wind_speed,
+        model_fn=_num("windSpeed"),
     ),
     WeeronlineSensorEntityDescription(
         key="wind_gust",
@@ -96,6 +137,7 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfSpeed.METERS_PER_SECOND,
         value_fn=lambda o: o.wind_gust,
+        model_fn=_num("windGust"),
     ),
     WeeronlineSensorEntityDescription(
         key="wind_bearing",
@@ -104,6 +146,7 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT_ANGLE,
         native_unit_of_measurement=DEGREE,
         value_fn=lambda o: o.wind_bearing,
+        model_fn=_num("windBearing"),
     ),
     WeeronlineSensorEntityDescription(
         key="visibility",
@@ -113,6 +156,7 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfLength.METERS,
         suggested_unit_of_measurement=UnitOfLength.KILOMETERS,
         value_fn=lambda o: o.visibility,
+        model_fn=_num("visibility"),
     ),
     WeeronlineSensorEntityDescription(
         key="cloud_cover",
@@ -120,6 +164,7 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
         value_fn=lambda o: o.cloud_cover,
+        model_fn=_pct("cloudCover"),
     ),
     WeeronlineSensorEntityDescription(
         key="precipitation_1h",
@@ -135,6 +180,21 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfVolumetricFlux.MILLIMETERS_PER_HOUR,
         value_fn=lambda o: o.precipitation_intensity,
+        model_fn=_num("precipIntensity"),
+    ),
+    WeeronlineSensorEntityDescription(
+        key="precipitation_probability",
+        translation_key="precipitation_probability",
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=PERCENTAGE,
+        model_fn=_pct("precipProbability"),
+    ),
+    WeeronlineSensorEntityDescription(
+        key="uv_index",
+        translation_key="uv_index",
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UV_INDEX,
+        model_fn=_num("uvIndex"),
     ),
     WeeronlineSensorEntityDescription(
         key="global_radiation",
@@ -144,6 +204,7 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfIrradiance.WATTS_PER_SQUARE_METER,
         entity_registry_enabled_default=False,
         value_fn=lambda o: o.global_radiation,
+        model_fn=_num("globalRadiation"),
     ),
     WeeronlineSensorEntityDescription(
         key="sunshine_duration_1h",
@@ -155,12 +216,24 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
         value_fn=lambda o: o.sunshine_duration_1h,
     ),
     WeeronlineSensorEntityDescription(
+        key="lightning_distance",
+        translation_key="lightning_distance",
+        device_class=SensorDeviceClass.DISTANCE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfLength.KILOMETERS,
+        entity_registry_enabled_default=False,
+        model_fn=_num("nearestStormDistance"),
+        attrs_fn=lambda _, current: {
+            "bearing": _num("nearestStormBearing")(current),
+        },
+    ),
+    WeeronlineSensorEntityDescription(
         key="weather_description",
         translation_key="weather_description",
         value_fn=lambda o: o.weather_description,
-        attrs_fn=lambda o: {
-            "wmo_code_table": o.weather_table,
-            "wmo_code": o.weather_code,
+        attrs_fn=lambda o, _: {
+            "wmo_code_table": o.weather_table if o else None,
+            "wmo_code": o.weather_code if o else None,
         },
     ),
     WeeronlineSensorEntityDescription(
@@ -168,11 +241,11 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
         translation_key="station",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda o: o.station_name,
-        attrs_fn=lambda o: {
-            "station_id": o.station_id,
-            "distance_km": o.station_distance,
-            "latitude": o.station_latitude,
-            "longitude": o.station_longitude,
+        attrs_fn=lambda o, _: {
+            "station_id": o.station_id if o else None,
+            "distance_km": o.station_distance if o else None,
+            "latitude": o.station_latitude if o else None,
+            "longitude": o.station_longitude if o else None,
         },
     ),
     WeeronlineSensorEntityDescription(
@@ -190,18 +263,16 @@ async def async_setup_entry(
     entry: WeeronlineConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up observation sensors."""
-    coordinator = entry.runtime_data.observation
+    """Set up the sensors."""
     async_add_entities(
-        WeeronlineObservationSensor(coordinator, entry, description)
-        for description in SENSORS
+        WeeronlineSensor(entry, description) for description in SENSORS
     )
 
 
-class WeeronlineObservationSensor(
+class WeeronlineSensor(
     CoordinatorEntity[WeeronlineObservationCoordinator], SensorEntity
 ):
-    """A value measured by the nearest observation station."""
+    """A value from the nearest station, or from the model where it has none."""
 
     _attr_attribution = ATTRIBUTION
     _attr_has_entity_name = True
@@ -209,33 +280,66 @@ class WeeronlineObservationSensor(
 
     def __init__(
         self,
-        coordinator: WeeronlineObservationCoordinator,
         entry: WeeronlineConfigEntry,
         description: WeeronlineSensorEntityDescription,
     ) -> None:
         """Initialize."""
-        super().__init__(coordinator)
+        super().__init__(entry.runtime_data.observation)
+        self._forecast_coordinator = entry.runtime_data.forecast
         self.entity_description = description
         self._attr_unique_id = f"{entry.entry_id}_{description.key}"
         self._attr_device_info = device_info(entry)
 
-    @property
-    def available(self) -> bool:
-        """Unavailable when the station does not report this value."""
-        return (
-            super().available
-            and self.coordinator.data is not None
-            and self.entity_description.value_fn(self.coordinator.data) is not None
-        )
+    async def async_added_to_hass(self) -> None:
+        """Also update when the model's current conditions change."""
+        await super().async_added_to_hass()
+        if self.entity_description.model_fn is not None:
+            self.async_on_remove(
+                self._forecast_coordinator.async_add_listener(
+                    self._handle_coordinator_update
+                )
+            )
 
     @property
-    def native_value(self) -> float | str | datetime | None:
-        """Return the observed value."""
-        return self.entity_description.value_fn(self.coordinator.data)
+    def _obs(self) -> Observation | None:
+        if not self.coordinator.last_update_success:
+            return None
+        return self.coordinator.data
+
+    @property
+    def _current(self) -> dict[str, Any]:
+        if not self._forecast_coordinator.last_update_success:
+            return {}
+        return model_current(self._forecast_coordinator.data)
+
+    def _value(self) -> tuple[SensorValue, str | None]:
+        """Return the value and where it came from (station or model)."""
+        description = self.entity_description
+        if description.value_fn is not None and (obs := self._obs) is not None:
+            if (value := description.value_fn(obs)) is not None:
+                return value, "station"
+        if description.model_fn is not None:
+            if (value := description.model_fn(self._current)) is not None:
+                return value, "model"
+        return None, None
+
+    @property
+    def available(self) -> bool:
+        """Unavailable when neither the station nor the model has a value."""
+        return self._value()[0] is not None
+
+    @property
+    def native_value(self) -> SensorValue:
+        """Return the value."""
+        return self._value()[0]
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         """Return extra attributes."""
-        if self.entity_description.attrs_fn is None or self.coordinator.data is None:
-            return None
-        return self.entity_description.attrs_fn(self.coordinator.data)
+        description = self.entity_description
+        attrs: dict[str, Any] = {}
+        if description.value_fn is not None and description.model_fn is not None:
+            attrs["source"] = self._value()[1]
+        if description.attrs_fn is not None:
+            attrs.update(description.attrs_fn(self._obs, self._current))
+        return attrs or None

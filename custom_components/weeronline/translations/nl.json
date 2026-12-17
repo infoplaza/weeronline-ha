@@ -97,7 +97,7 @@
         "name": "Luchtdrukverandering (3u)"
       },
       "wind_gust": {
-        "name": "Windstoot"
+        "name": "Windstoten"
       },
       "wind_bearing": {
         "name": "Windrichting"
@@ -125,6 +125,18 @@
       },
       "observation_time": {
         "name": "Tijdstip waarneming"
+      },
+      "apparent_temperature": {
+        "name": "Gevoelstemperatuur"
+      },
+      "precipitation_probability": {
+        "name": "Neerslagkans"
+      },
+      "uv_index": {
+        "name": "UV-index"
+      },
+      "lightning_distance": {
+        "name": "Dichtstbijzijnde onweer"
       }
     }
   },

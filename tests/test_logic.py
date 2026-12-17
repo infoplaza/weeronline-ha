@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import pytest
 
 from custom_components.weeronline.conditions import (
     condition_from_forecast_item,
     condition_from_weather_code,
 )
-from custom_components.weeronline.models import parse_observation
+from custom_components.weeronline.models import model_current, parse_observation
 
 from .conftest import load_fixture
 
@@ -89,3 +91,30 @@ def test_weather_codes(table, code, expected) -> None:
 def test_forecast_conditions(item, daytime, expected) -> None:
     """Forecast items map to HA conditions."""
     assert condition_from_forecast_item(item, daytime) == expected
+
+
+def _at(hour: int, minute: int = 0) -> datetime:
+    return datetime(2026, 12, 10, hour, minute, tzinfo=UTC)
+
+
+def test_model_current_cloud_cover() -> None:
+    """Cloud cover comes from the current hour, never from `currently`."""
+    forecast = load_fixture("forecast.json")
+    # `currently` says 0.08 (8 okta / 100); hour 15:00 UTC says 0.75.
+    assert forecast["currently"]["cloudCover"] == 0.08
+    current = model_current(forecast, _at(15, 40))
+    assert current["cloudCover"] == 0.75
+    assert current["uvIndex"] == 0.05
+    assert current["temperature"] == 10.3  # still from `currently`
+    # Next hour (16:00 UTC)
+    assert model_current(forecast, _at(16, 5))["cloudCover"] == 0.99
+
+
+def test_model_current_no_matching_hour() -> None:
+    """Without an hourly item for now there is no cloud cover at all."""
+    forecast = load_fixture("forecast.json")
+    current = model_current(forecast, _at(20))
+    assert "cloudCover" not in current
+    assert "uvIndex" not in current
+    assert current["temperature"] == 10.3
+    assert model_current(forecast, _at(14, 59)).get("cloudCover") is None

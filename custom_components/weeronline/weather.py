@@ -35,6 +35,7 @@ from .coordinator import (
     WeeronlineObservationCoordinator,
 )
 from .entity import device_info
+from .models import model_current
 
 
 async def async_setup_entry(
@@ -120,8 +121,7 @@ class WeeronlineWeather(
 
     @property
     def _current(self) -> dict[str, Any]:
-        data = self._forecast_coordinator.data or {}
-        return data.get("currently") or {}
+        return model_current(self._forecast_coordinator.data)
 
     def _pick(self, obs_attr: str, model_key: str) -> float | None:
         if (obs := self._obs) is not None:
@@ -214,8 +214,7 @@ class WeeronlineWeather(
     @property
     def uv_index(self) -> float | None:
         """Return the UV index of the current hour (model)."""
-        hourly = (self._forecast_coordinator.data or {}).get("hourly") or []
-        return hourly[0].get("uvIndex") if hourly else None
+        return self._current.get("uvIndex")
 
     # -- forecasts ---------------------------------------------------------
     @callback
