@@ -90,6 +90,11 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "precipitation_next_hour": {
+        "name": "Neerslag komend uur"
+      }
+    },
     "sensor": {
       "dew_point": {
         "name": "Dauwpunt",
@@ -383,6 +388,14 @@
               "observation": "Waarneming",
               "forecast": "Verwachting"
             }
+          }
+        }
+      },
+      "precipitation_start": {
+        "name": "Neerslag verwacht",
+        "state_attributes": {
+          "forecast": {
+            "name": "Verwachting"
           }
         }
       }

@@ -35,6 +35,8 @@ from .const import (
     FALLBACK_OBSERVATION_SOURCE,
     FORECAST_MAX_DAILY,
     FORECAST_MAX_HOURLY,
+    FORECAST_MAX_MINUTELY,
+    FORECAST_PRECIPITATION_INTERVAL,
     FORECAST_UPDATE_INTERVAL,
     NIGHT_END,
     NIGHT_INTERVAL,
@@ -47,7 +49,7 @@ from .const import (
     OBSERVATION_WINDOW,
 )
 from .location import resolve_coordinates
-from .models import Observation, parse_observation
+from .models import Observation, parse_observation, precipitation_start
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -277,8 +279,14 @@ class WeeronlineForecastCoordinator(
                 longitude,
                 max_hourly=FORECAST_MAX_HOURLY,
                 max_daily=FORECAST_MAX_DAILY,
+                max_minutely=FORECAST_MAX_MINUTELY,
             )
         )
-        self.update_interval = _night_interval(FORECAST_UPDATE_INTERVAL)
+        interval = (
+            FORECAST_UPDATE_INTERVAL
+            if precipitation_start(data) is None
+            else FORECAST_PRECIPITATION_INTERVAL
+        )
+        self.update_interval = _night_interval(interval)
         self.next_update = dt_util.utcnow() + self.update_interval
         return data

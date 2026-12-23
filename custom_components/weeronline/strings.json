@@ -90,6 +90,11 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "precipitation_next_hour": {
+        "name": "Precipitation next hour"
+      }
+    },
     "sensor": {
       "dew_point": {
         "name": "Dew point",
@@ -383,6 +388,14 @@
               "observation": "Observation",
               "forecast": "Forecast"
             }
+          }
+        }
+      },
+      "precipitation_start": {
+        "name": "Precipitation expected",
+        "state_attributes": {
+          "forecast": {
+            "name": "Forecast"
           }
         }
       }

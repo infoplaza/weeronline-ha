@@ -64,6 +64,9 @@ OBSERVATION_MIN_INTERVAL: Final = timedelta(minutes=10)
 OBSERVATION_MAX_INTERVAL: Final = timedelta(minutes=60)
 OBSERVATION_PUBLISH_DELAY: Final = timedelta(minutes=5)
 FORECAST_UPDATE_INTERVAL: Final = timedelta(minutes=30)
+# While the nowcast expects precipitation, the forecast is fetched this often
+# to keep it current. Dry, the two hours it covers last until the next fetch.
+FORECAST_PRECIPITATION_INTERVAL: Final = timedelta(minutes=10)
 
 # At night (Home Assistant's local time) both are fetched at most this often,
 # to save credits; the normal rhythm resumes when the night ends.
@@ -79,6 +82,11 @@ RATE_LIMIT_EXHAUSTED_WAIT: Final = timedelta(hours=6)
 
 FORECAST_MAX_HOURLY: Final = 48
 FORECAST_MAX_DAILY: Final = 10
+# The nowcast: 5-minute steps for the next two hours.
+FORECAST_MAX_MINUTELY: Final = 120
+NOWCAST_STEP: Final = timedelta(minutes=5)
+# A step with less precipitation than this (mm/h) counts as dry.
+PRECIPITATION_THRESHOLD: Final = 0.1
 
 CONF_LOCATION_TYPE: Final = "location_type"
 LOCATION_TYPE_ENTITY: Final = "zone"

@@ -30,11 +30,16 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
 from .const import ATTRIBUTION
-from .coordinator import WeeronlineConfigEntry, WeeronlineObservationCoordinator
+from .coordinator import (
+    WeeronlineConfigEntry,
+    WeeronlineForecastCoordinator,
+    WeeronlineObservationCoordinator,
+)
 from .entity import device_info
-from .models import Observation, model_current
+from .models import Observation, model_current, nowcast, precipitation_start
 from .present_weather import PresentWeather, present_weather
 
 type SensorValue = float | str | datetime | None
@@ -330,7 +335,10 @@ async def async_setup_entry(
 ) -> None:
     """Set up the sensors."""
     async_add_entities(
-        WeeronlineSensor(entry, description) for description in SENSORS
+        [
+            *(WeeronlineSensor(entry, description) for description in SENSORS),
+            WeeronlinePrecipitationStartSensor(entry),
+        ]
     )
 
 
@@ -412,3 +420,42 @@ class WeeronlineSensor(
         if description.coordinator_attrs_fn is not None:
             attrs.update(description.coordinator_attrs_fn(self.coordinator))
         return attrs or None
+
+
+class WeeronlinePrecipitationStartSensor(
+    CoordinatorEntity[WeeronlineForecastCoordinator], SensorEntity
+):
+    """When the nowcast expects precipitation, within the next two hours."""
+
+    _attr_attribution = ATTRIBUTION
+    _attr_has_entity_name = True
+    _attr_translation_key = "precipitation_start"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    # The series is only useful as it is now, not as history.
+    _unrecorded_attributes = frozenset({"forecast"})
+
+    def __init__(self, entry: WeeronlineConfigEntry) -> None:
+        """Initialize."""
+        super().__init__(entry.runtime_data.forecast)
+        self._attr_unique_id = f"{entry.entry_id}_precipitation_start"
+        self._attr_device_info = device_info(entry)
+
+    @property
+    def native_value(self) -> datetime | None:
+        """Return the start of the first wet step, unknown when dry."""
+        return precipitation_start(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the nowcast's 5-minute steps."""
+        return {
+            "forecast": [
+                {
+                    "datetime": dt_util.utc_from_timestamp(item["time"]).isoformat(),
+                    "precipitation": item.get("precipIntensity"),
+                    "precipitation_probability": _pct("precipProbability")(item),
+                    "precipitation_type": item.get("precipType"),
+                }
+                for item in nowcast(self.coordinator.data)
+            ]
+        }

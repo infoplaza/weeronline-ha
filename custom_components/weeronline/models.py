@@ -13,6 +13,8 @@ from typing import Any
 
 from homeassistant.util import dt as dt_util
 
+from .const import NOWCAST_STEP, PRECIPITATION_THRESHOLD
+
 
 def _first(values: dict[str, Any], *keys: str) -> float | None:
     """Return the first numeric value found for one of the keys."""
@@ -123,6 +125,41 @@ def current_hour(
         start = item.get("time")
         if isinstance(start, (int, float)) and start <= timestamp < start + 3600:
             return item
+    return None
+
+
+def nowcast(
+    forecast: dict[str, Any] | None, now: datetime | None = None
+) -> list[dict[str, Any]]:
+    """Return the nowcast's 5-minute steps that have not ended yet."""
+    timestamp = (now or dt_util.utcnow()).timestamp()
+    step = NOWCAST_STEP.total_seconds()
+    return [
+        item
+        for item in (forecast or {}).get("minutely") or []
+        if isinstance(start := item.get("time"), (int, float))
+        and start + step > timestamp
+    ]
+
+
+def is_wet(item: dict[str, Any]) -> bool:
+    """Return whether a nowcast step has precipitation."""
+    intensity = item.get("precipIntensity")
+    return (
+        isinstance(intensity, (int, float)) and intensity >= PRECIPITATION_THRESHOLD
+    )
+
+
+def precipitation_start(
+    forecast: dict[str, Any] | None, now: datetime | None = None
+) -> datetime | None:
+    """Return when the first wet step of the nowcast starts, if any.
+
+    In the past while it is already raining: the current step's start.
+    """
+    for item in nowcast(forecast, now):
+        if is_wet(item):
+            return dt_util.utc_from_timestamp(item["time"])
     return None
 
 

@@ -24,7 +24,11 @@ from .coordinator import (
     rate_limit_issue_id,
 )
 
-PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.WEATHER]
+PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
+    Platform.SENSOR,
+    Platform.WEATHER,
+]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 # The dashboard card and the Infoplaza weather icons it shows.

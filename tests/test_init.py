@@ -292,7 +292,7 @@ async def test_follows_zone(hass: HomeAssistant, mock_client: AsyncMock) -> None
     )
     await _setup(hass, entry)
     mock_client.async_get_forecast.assert_called_with(
-        52.09, 5.12, max_hourly=48, max_daily=10
+        52.09, 5.12, max_hourly=48, max_daily=10, max_minutely=120
     )
 
     # Zone moved to Amsterdam: next refresh uses the new position.
@@ -300,7 +300,7 @@ async def test_follows_zone(hass: HomeAssistant, mock_client: AsyncMock) -> None
     await entry.runtime_data.forecast.async_refresh()
     await entry.runtime_data.observation.async_refresh()
     mock_client.async_get_forecast.assert_called_with(
-        52.37, 4.9, max_hourly=48, max_daily=10
+        52.37, 4.9, max_hourly=48, max_daily=10, max_minutely=120
     )
 
     # Position lost: keep using the last known one.
@@ -434,3 +434,52 @@ async def test_forecast_slower_at_night(
     freezer.move_to("2026-12-11T08:00:00+01:00")
     await coordinator.async_refresh()
     assert coordinator.update_interval == timedelta(minutes=30)
+
+
+def _forecast_with_nowcast(wet_from: int | None) -> dict:
+    """The forecast with a dry nowcast from 15:20, wet from minute wet_from."""
+    data = load_fixture("forecast.json")
+    start = int(datetime(2026, 12, 10, 15, 20, tzinfo=UTC).timestamp())
+    data["minutely"] = []
+    for minute in range(0, 120, 5):
+        wet = wet_from is not None and minute >= wet_from
+        data["minutely"].append(
+            {
+                "time": start + minute * 60,
+                "precipIntensity": 0.6 if wet else 0,
+                "precipProbability": 0.8 if wet else 0,
+                "precipType": "rain",
+            }
+        )
+    return data
+
+
+@pytest.mark.parametrize(
+    ("wet_from", "start", "next_hour", "interval"),
+    [
+        (None, "unknown", "off", 30),
+        (75, "2026-12-10T16:35:00+00:00", "off", 10),
+        (30, "2026-12-10T15:50:00+00:00", "on", 10),
+        (0, "2026-12-10T15:20:00+00:00", "on", 10),
+    ],
+)
+async def test_nowcast(
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+    mock_config_entry: MockConfigEntry,
+    wet_from: int | None,
+    start: str,
+    next_hour: str,
+    interval: int,
+) -> None:
+    """The nowcast tells when precipitation starts; wet, it is fetched sooner."""
+    mock_client.async_get_forecast.return_value = _forecast_with_nowcast(wet_from)
+    await _setup(hass, mock_config_entry)
+    state = hass.states.get("sensor.utrecht_precipitation_expected")
+    assert state.state == start
+    assert len(state.attributes["forecast"]) == 24
+    binary = hass.states.get("binary_sensor.utrecht_precipitation_next_hour")
+    assert binary.state == next_hour
+    assert mock_config_entry.runtime_data.forecast.update_interval == timedelta(
+        minutes=interval
+    )
