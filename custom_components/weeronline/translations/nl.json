@@ -92,31 +92,112 @@
   "entity": {
     "sensor": {
       "dew_point": {
-        "name": "Dauwpunt"
+        "name": "Dauwpunt",
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
       },
       "pressure_change_3h": {
-        "name": "Luchtdrukverandering (3u)"
+        "name": "Luchtdrukverandering (3u)",
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
       },
       "wind_gust": {
-        "name": "Windstoten"
+        "name": "Windstoten",
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
       },
       "wind_bearing": {
-        "name": "Windrichting"
+        "name": "Windrichting",
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
       },
       "visibility": {
-        "name": "Zicht"
+        "name": "Zicht",
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
       },
       "cloud_cover": {
-        "name": "Bewolking"
+        "name": "Bewolking",
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
       },
       "precipitation_1h": {
-        "name": "Neerslag (afgelopen uur)"
+        "name": "Neerslag (afgelopen uur)",
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
       },
       "global_radiation": {
-        "name": "Globale straling"
+        "name": "Globale straling",
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
       },
       "sunshine_duration_1h": {
-        "name": "Zonneschijn (afgelopen uur)"
+        "name": "Zonneschijn (afgelopen uur)",
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
       },
       "weather_description": {
         "name": "Actueel weer",
@@ -144,6 +225,13 @@
               "moderate": "Matig",
               "heavy": "Zwaar"
             }
+          },
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
           }
         }
       },
@@ -157,16 +245,107 @@
         "name": "Tijdstip waarneming"
       },
       "apparent_temperature": {
-        "name": "Gevoelstemperatuur"
+        "name": "Gevoelstemperatuur",
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
       },
       "precipitation_probability": {
-        "name": "Neerslagkans"
+        "name": "Neerslagkans",
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
       },
       "uv_index": {
-        "name": "UV-index"
+        "name": "UV-index",
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
       },
       "lightning_distance": {
-        "name": "Dichtstbijzijnde onweer"
+        "name": "Dichtstbijzijnde onweer",
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
+      },
+      "temperature": {
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
+      },
+      "humidity": {
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
+      },
+      "pressure": {
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
+      },
+      "wind_speed": {
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
+      },
+      "precipitation_intensity": {
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
       }
     }
   },

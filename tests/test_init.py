@@ -164,7 +164,7 @@ async def test_weather_falls_back_to_model(
 
     temperature = hass.states.get("sensor.utrecht_temperature")
     assert temperature.state == "10.3"
-    assert temperature.attributes["source"] == "model"
+    assert temperature.attributes["source"] == "forecast"
     assert hass.states.get("sensor.utrecht_cloud_cover").state == "75.0"
     assert hass.states.get("sensor.utrecht_wind_direction").state == "282.5"
     # Station-only values stay unavailable
@@ -202,7 +202,7 @@ async def test_wawa_offset(
     assert hass.states.get(WEATHER).attributes["wind_bearing"] == 282.5
     bearing = hass.states.get("sensor.utrecht_wind_direction")
     assert bearing.state == "282.5"
-    assert bearing.attributes["source"] == "model"
+    assert bearing.attributes["source"] == "forecast"
 
 
 async def test_sensors(
@@ -212,7 +212,7 @@ async def test_sensors(
     await _setup(hass, mock_config_entry)
     temperature = hass.states.get("sensor.utrecht_temperature")
     assert temperature.state == "10.2"
-    assert temperature.attributes["source"] == "station"
+    assert temperature.attributes["source"] == "observation"
     # Model-only sensors
     assert hass.states.get("sensor.utrecht_apparent_temperature").state == "10.3"
     assert (

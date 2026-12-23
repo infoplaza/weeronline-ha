@@ -92,31 +92,112 @@
   "entity": {
     "sensor": {
       "dew_point": {
-        "name": "Dew point"
+        "name": "Dew point",
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
+          }
+        }
       },
       "pressure_change_3h": {
-        "name": "Pressure change (3h)"
+        "name": "Pressure change (3h)",
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
+          }
+        }
       },
       "wind_gust": {
-        "name": "Wind gust"
+        "name": "Wind gust",
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
+          }
+        }
       },
       "wind_bearing": {
-        "name": "Wind direction"
+        "name": "Wind direction",
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
+          }
+        }
       },
       "visibility": {
-        "name": "Visibility"
+        "name": "Visibility",
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
+          }
+        }
       },
       "cloud_cover": {
-        "name": "Cloud cover"
+        "name": "Cloud cover",
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
+          }
+        }
       },
       "precipitation_1h": {
-        "name": "Precipitation (last hour)"
+        "name": "Precipitation (last hour)",
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
+          }
+        }
       },
       "global_radiation": {
-        "name": "Global radiation"
+        "name": "Global radiation",
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
+          }
+        }
       },
       "sunshine_duration_1h": {
-        "name": "Sunshine (last hour)"
+        "name": "Sunshine (last hour)",
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
+          }
+        }
       },
       "weather_description": {
         "name": "Present weather",
@@ -144,6 +225,13 @@
               "moderate": "Moderate",
               "heavy": "Heavy"
             }
+          },
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
           }
         }
       },
@@ -157,16 +245,107 @@
         "name": "Observation time"
       },
       "apparent_temperature": {
-        "name": "Apparent temperature"
+        "name": "Apparent temperature",
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
+          }
+        }
       },
       "precipitation_probability": {
-        "name": "Precipitation probability"
+        "name": "Precipitation probability",
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
+          }
+        }
       },
       "uv_index": {
-        "name": "UV index"
+        "name": "UV index",
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
+          }
+        }
       },
       "lightning_distance": {
-        "name": "Nearest lightning"
+        "name": "Nearest lightning",
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
+          }
+        }
+      },
+      "temperature": {
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
+          }
+        }
+      },
+      "humidity": {
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
+          }
+        }
+      },
+      "pressure": {
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
+          }
+        }
+      },
+      "wind_speed": {
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
+          }
+        }
+      },
+      "precipitation_intensity": {
+        "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "observation": "Observation",
+              "forecast": "Forecast"
+            }
+          }
+        }
       }
     }
   },

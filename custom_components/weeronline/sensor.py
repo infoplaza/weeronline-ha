@@ -64,6 +64,7 @@ class WeeronlineSensorEntityDescription(SensorEntityDescription):
 
     value_fn reads the station observation, model_fn the model's current
     conditions. With both, the station wins and the model fills its gaps.
+    The source attribute tells which one the value came from.
     """
 
     value_fn: Callable[[Observation], SensorValue] | None = None
@@ -76,6 +77,7 @@ class WeeronlineSensorEntityDescription(SensorEntityDescription):
 SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
     WeeronlineSensorEntityDescription(
         key="temperature",
+        translation_key="temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
@@ -100,6 +102,7 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
     ),
     WeeronlineSensorEntityDescription(
         key="humidity",
+        translation_key="humidity",
         device_class=SensorDeviceClass.HUMIDITY,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
@@ -108,6 +111,7 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
     ),
     WeeronlineSensorEntityDescription(
         key="pressure",
+        translation_key="pressure",
         device_class=SensorDeviceClass.ATMOSPHERIC_PRESSURE,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfPressure.HPA,
@@ -124,6 +128,7 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
     ),
     WeeronlineSensorEntityDescription(
         key="wind_speed",
+        translation_key="wind_speed",
         device_class=SensorDeviceClass.WIND_SPEED,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfSpeed.METERS_PER_SECOND,
@@ -176,6 +181,7 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
     ),
     WeeronlineSensorEntityDescription(
         key="precipitation_intensity",
+        translation_key="precipitation_intensity",
         device_class=SensorDeviceClass.PRECIPITATION_INTENSITY,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfVolumetricFlux.MILLIMETERS_PER_HOUR,
@@ -321,14 +327,14 @@ class WeeronlineSensor(
         return model_current(self._forecast_coordinator.data)
 
     def _value(self) -> tuple[SensorValue, str | None]:
-        """Return the value and where it came from (station or model)."""
+        """Return the value and where it came from (observation or forecast)."""
         description = self.entity_description
         if description.value_fn is not None and (obs := self._obs) is not None:
             if (value := description.value_fn(obs)) is not None:
-                return value, "station"
+                return value, "observation"
         if description.model_fn is not None:
             if (value := description.model_fn(self._current)) is not None:
-                return value, "model"
+                return value, "forecast"
         return None, None
 
     @property
@@ -346,7 +352,7 @@ class WeeronlineSensor(
         """Return extra attributes."""
         description = self.entity_description
         attrs: dict[str, Any] = {}
-        if description.value_fn is not None and description.model_fn is not None:
+        if description.entity_category is None:
             attrs["source"] = self._value()[1]
         if description.attrs_fn is not None:
             attrs.update(description.attrs_fn(self._obs, self._current))
