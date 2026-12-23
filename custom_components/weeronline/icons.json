@@ -1,0 +1,86 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "precipitation_next_hour": {
+        "default": "mdi:umbrella-closed",
+        "state": {
+          "on": "mdi:umbrella"
+        }
+      }
+    },
+    "sensor": {
+      "dew_point": {
+        "default": "mdi:thermometer-water"
+      },
+      "pressure_change_3h": {
+        "default": "mdi:gauge"
+      },
+      "wind_gust": {
+        "default": "mdi:weather-windy-variant"
+      },
+      "wind_compass": {
+        "default": "mdi:compass-rose"
+      },
+      "visibility": {
+        "default": "mdi:weather-fog"
+      },
+      "cloud_cover": {
+        "default": "mdi:weather-cloudy"
+      },
+      "precipitation_probability": {
+        "default": "mdi:umbrella-outline"
+      },
+      "uv_index": {
+        "default": "mdi:weather-sunny-alert"
+      },
+      "sunshine_duration_1h": {
+        "default": "mdi:weather-sunny"
+      },
+      "lightning_distance": {
+        "default": "mdi:weather-lightning"
+      },
+      "weather_description": {
+        "default": "mdi:weather-partly-cloudy",
+        "state": {
+          "haze": "mdi:weather-hazy",
+          "mist": "mdi:weather-fog",
+          "fog": "mdi:weather-fog",
+          "precipitation": "mdi:weather-rainy",
+          "drizzle": "mdi:weather-partly-rainy",
+          "rain": "mdi:weather-rainy",
+          "freezing_rain": "mdi:weather-snowy-rainy",
+          "sleet": "mdi:weather-snowy-rainy",
+          "snow": "mdi:weather-snowy",
+          "showers": "mdi:weather-pouring",
+          "snow_showers": "mdi:weather-snowy-heavy",
+          "hail": "mdi:weather-hail",
+          "thunderstorm": "mdi:weather-lightning-rainy"
+        }
+      },
+      "station": {
+        "default": "mdi:map-marker-distance"
+      },
+      "observation_source": {
+        "default": "mdi:database"
+      },
+      "observation_time": {
+        "default": "mdi:clock-check-outline"
+      },
+      "precipitation_start": {
+        "default": "mdi:weather-rainy"
+      },
+      "temperature_high_today": {
+        "default": "mdi:thermometer-high"
+      },
+      "temperature_low_today": {
+        "default": "mdi:thermometer-low"
+      },
+      "precipitation_probability_today": {
+        "default": "mdi:umbrella-outline"
+      },
+      "radiation_remaining_today": {
+        "default": "mdi:sun-wireless"
+      }
+    }
+  }
+}
