@@ -15,6 +15,7 @@ from custom_components.weeronline.conditions import (
     icon_code_for_condition,
 )
 from custom_components.weeronline.models import model_current, parse_observation
+from custom_components.weeronline.sensor import compass
 
 from .conftest import load_fixture
 
@@ -141,3 +142,25 @@ def test_condition_icons_exist() -> None:
         for variant in ("light", "dark"):
             for suffix in ("D", "N"):
                 assert (icons / variant / f"{code}{suffix}.svg").is_file()
+
+
+@pytest.mark.parametrize(
+    ("bearing", "speed", "expected"),
+    [
+        (0, 5, "n"),
+        (11.2, 5, "n"),
+        (11.25, 5, "nne"),
+        (284.4, 5, "wnw"),
+        (348.75, 5, "n"),
+        (360, 5, "n"),
+        (180, None, "s"),
+        (180, 0.2, "calm"),
+        (None, 0, "calm"),
+        (None, 5, None),
+    ],
+)
+def test_compass(
+    bearing: float | None, speed: float | None, expected: str | None
+) -> None:
+    """Degrees map to 16 compass points, no wind to calm."""
+    assert compass(bearing, speed) == expected

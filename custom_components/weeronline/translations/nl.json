@@ -139,6 +139,37 @@
           }
         }
       },
+      "wind_compass": {
+        "name": "Windrichting (kompas)",
+        "state": {
+          "n": "N",
+          "nne": "NNO",
+          "ne": "NO",
+          "ene": "ONO",
+          "e": "O",
+          "ese": "OZO",
+          "se": "ZO",
+          "sse": "ZZO",
+          "s": "Z",
+          "ssw": "ZZW",
+          "sw": "ZW",
+          "wsw": "WZW",
+          "w": "W",
+          "wnw": "WNW",
+          "nw": "NW",
+          "nnw": "NNW",
+          "calm": "Windstil"
+        },
+        "state_attributes": {
+          "source": {
+            "name": "Bron",
+            "state": {
+              "observation": "Waarneming",
+              "forecast": "Verwachting"
+            }
+          }
+        }
+      },
       "visibility": {
         "name": "Zicht",
         "state_attributes": {

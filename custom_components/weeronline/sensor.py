@@ -52,6 +52,26 @@ def _num(key: str) -> Callable[[dict[str, Any]], float | None]:
     return get
 
 
+# 16 compass points of 22.5 degrees each, clockwise from north.
+COMPASS_POINTS = (
+    "n", "nne", "ne", "ene", "e", "ese", "se", "sse",
+    "s", "ssw", "sw", "wsw", "w", "wnw", "nw", "nnw",
+)  # fmt: skip
+CALM = "calm"
+# Beaufort 0: below 0.3 m/s the direction means nothing.
+CALM_SPEED = 0.3
+
+
+def compass(bearing: float | None, speed: float | None) -> str | None:
+    """Return the compass point of a wind direction, or calm."""
+    if speed is not None and speed < CALM_SPEED:
+        return CALM
+    if bearing is None:
+        return None
+    # Boundaries go to the next point clockwise: 11.25 is NNE.
+    return COMPASS_POINTS[int(bearing % 360 / 22.5 + 0.5) % 16]
+
+
 def _pct(key: str) -> Callable[[dict[str, Any]], float | None]:
     """Read a 0-1 fraction from the model's current conditions as percent."""
     get = _num(key)
@@ -160,6 +180,14 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
         suggested_display_precision=0,
         value_fn=lambda o: o.wind_bearing,
         model_fn=_num("windBearing"),
+    ),
+    WeeronlineSensorEntityDescription(
+        key="wind_compass",
+        translation_key="wind_compass",
+        device_class=SensorDeviceClass.ENUM,
+        options=[*COMPASS_POINTS, CALM],
+        value_fn=lambda o: compass(o.wind_bearing, o.wind_speed),
+        model_fn=lambda c: compass(_num("windBearing")(c), _num("windSpeed")(c)),
     ),
     WeeronlineSensorEntityDescription(
         key="visibility",

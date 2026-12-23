@@ -226,6 +226,8 @@ async def test_sensors(
     assert hass.states.get("sensor.utrecht_humidity").state == "93.0"
     assert hass.states.get("sensor.utrecht_precipitation_last_hour").state == "0.79"
     assert hass.states.get("sensor.utrecht_cloud_cover").state == "100.0"
+    # 284.4 degrees at 5.19 m/s
+    assert hass.states.get("sensor.utrecht_wind_direction_compass").state == "wnw"
     present = hass.states.get("sensor.utrecht_present_weather")
     assert present.state == "Drizzle and rain, moderate or heavy"
     assert present.attributes["wmo_code"] == 58
