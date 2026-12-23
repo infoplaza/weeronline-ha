@@ -398,6 +398,21 @@
             "name": "Forecast"
           }
         }
+      },
+      "temperature_high_today": {
+        "name": "Max. temperature today"
+      },
+      "temperature_low_today": {
+        "name": "Min. temperature today"
+      },
+      "precipitation_today": {
+        "name": "Precipitation today"
+      },
+      "precipitation_probability_today": {
+        "name": "Precipitation probability today"
+      },
+      "radiation_remaining_today": {
+        "name": "Radiation remaining today"
       }
     },
     "weather": {

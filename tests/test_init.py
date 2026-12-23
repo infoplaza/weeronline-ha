@@ -483,3 +483,20 @@ async def test_nowcast(
     assert mock_config_entry.runtime_data.forecast.update_interval == timedelta(
         minutes=interval
     )
+
+
+async def test_today_sensors(
+    hass: HomeAssistant, mock_client: AsyncMock, mock_config_entry: MockConfigEntry
+) -> None:
+    """Today's values come from the daily forecast item that has started."""
+    await _setup(hass, mock_config_entry)
+    assert hass.states.get("sensor.utrecht_max_temperature_today").state == "12"
+    assert hass.states.get("sensor.utrecht_min_temperature_today").state == "6"
+    assert hass.states.get("sensor.utrecht_precipitation_today").state == "9.1"
+    assert (
+        hass.states.get("sensor.utrecht_precipitation_probability_today").state
+        == "95.0"
+    )
+    # 40 minutes left of 9 W/m², then 0
+    radiation = hass.states.get("sensor.utrecht_radiation_remaining_today")
+    assert float(radiation.state) == pytest.approx(6)

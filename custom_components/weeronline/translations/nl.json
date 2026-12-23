@@ -398,6 +398,21 @@
             "name": "Verwachting"
           }
         }
+      },
+      "temperature_high_today": {
+        "name": "Max. temperatuur vandaag"
+      },
+      "temperature_low_today": {
+        "name": "Min. temperatuur vandaag"
+      },
+      "precipitation_today": {
+        "name": "Neerslag vandaag"
+      },
+      "precipitation_probability_today": {
+        "name": "Neerslagkans vandaag"
+      },
+      "radiation_remaining_today": {
+        "name": "Zonnestraling rest van vandaag"
       }
     },
     "weather": {

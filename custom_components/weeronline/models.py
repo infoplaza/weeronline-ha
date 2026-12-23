@@ -128,6 +128,54 @@ def current_hour(
     return None
 
 
+def today(
+    forecast: dict[str, Any] | None, now: datetime | None = None
+) -> dict[str, Any] | None:
+    """Return the daily forecast item of the current day.
+
+    Daily items start at the location's midnight: the last one that started.
+    """
+    timestamp = (now or dt_util.utcnow()).timestamp()
+    current = None
+    for item in (forecast or {}).get("daily") or []:
+        start = item.get("time")
+        if isinstance(start, (int, float)) and start <= timestamp:
+            current = item
+    return current
+
+
+def radiation_remaining_today(
+    forecast: dict[str, Any] | None, now: datetime | None = None
+) -> float | None:
+    """Return the global radiation still expected today, in Wh/m².
+
+    The hourly W/m² from now until the next day starts, the current hour
+    counted for the part that is left. Not the daily globalRadiationSum: its
+    unit is not documented and it does not match the sum of the hours.
+    """
+    timestamp = (now or dt_util.utcnow()).timestamp()
+    day_end = next(
+        (
+            start
+            for item in (forecast or {}).get("daily") or []
+            if isinstance(start := item.get("time"), (int, float))
+            and start > timestamp
+        ),
+        None,
+    )
+    if day_end is None:
+        return None
+    total: float | None = None
+    for item in (forecast or {}).get("hourly") or []:
+        start, value = item.get("time"), item.get("globalRadiation")
+        if not isinstance(start, (int, float)) or not isinstance(value, (int, float)):
+            continue
+        hours = (min(start + 3600, day_end) - max(start, timestamp)) / 3600
+        if hours > 0:
+            total = (total or 0) + value * hours
+    return total
+
+
 def nowcast(
     forecast: dict[str, Any] | None, now: datetime | None = None
 ) -> list[dict[str, Any]]:

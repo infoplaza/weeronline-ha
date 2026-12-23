@@ -39,7 +39,14 @@ from .coordinator import (
     WeeronlineObservationCoordinator,
 )
 from .entity import device_info
-from .models import Observation, model_current, nowcast, precipitation_start
+from .models import (
+    Observation,
+    model_current,
+    nowcast,
+    precipitation_start,
+    radiation_remaining_today,
+    today,
+)
 from .present_weather import PresentWeather, present_weather
 
 type SensorValue = float | str | datetime | None
@@ -328,6 +335,60 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
 )
 
 
+@dataclass(frozen=True, kw_only=True)
+class WeeronlineForecastSensorEntityDescription(SensorEntityDescription):
+    """Describes a sensor of the model's forecast for today."""
+
+    value_fn: Callable[[dict[str, Any]], SensorValue]
+
+
+def _today(
+    get: Callable[[dict[str, Any]], SensorValue],
+) -> Callable[[dict[str, Any]], SensorValue]:
+    """Read a value from today's daily forecast item."""
+    return lambda forecast: None if (day := today(forecast)) is None else get(day)
+
+
+TODAY_SENSORS: tuple[WeeronlineForecastSensorEntityDescription, ...] = (
+    WeeronlineForecastSensorEntityDescription(
+        key="temperature_high_today",
+        translation_key="temperature_high_today",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        value_fn=_today(_num("temperatureHigh")),
+    ),
+    WeeronlineForecastSensorEntityDescription(
+        key="temperature_low_today",
+        translation_key="temperature_low_today",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        value_fn=_today(_num("temperatureLow")),
+    ),
+    WeeronlineForecastSensorEntityDescription(
+        key="precipitation_today",
+        translation_key="precipitation_today",
+        device_class=SensorDeviceClass.PRECIPITATION,
+        native_unit_of_measurement=UnitOfPrecipitationDepth.MILLIMETERS,
+        suggested_display_precision=1,
+        value_fn=_today(_num("precipIntensity")),
+    ),
+    WeeronlineForecastSensorEntityDescription(
+        key="precipitation_probability_today",
+        translation_key="precipitation_probability_today",
+        native_unit_of_measurement=PERCENTAGE,
+        suggested_display_precision=0,
+        value_fn=_today(_pct("precipProbability")),
+    ),
+    WeeronlineForecastSensorEntityDescription(
+        key="radiation_remaining_today",
+        translation_key="radiation_remaining_today",
+        native_unit_of_measurement="Wh/m²",
+        suggested_display_precision=0,
+        value_fn=radiation_remaining_today,
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: WeeronlineConfigEntry,
@@ -337,6 +398,10 @@ async def async_setup_entry(
     async_add_entities(
         [
             *(WeeronlineSensor(entry, description) for description in SENSORS),
+            *(
+                WeeronlineForecastSensor(entry, description)
+                for description in TODAY_SENSORS
+            ),
             WeeronlinePrecipitationStartSensor(entry),
         ]
     )
@@ -459,3 +524,29 @@ class WeeronlinePrecipitationStartSensor(
                 for item in nowcast(self.coordinator.data)
             ]
         }
+
+
+class WeeronlineForecastSensor(
+    CoordinatorEntity[WeeronlineForecastCoordinator], SensorEntity
+):
+    """A value from the model's forecast for today."""
+
+    _attr_attribution = ATTRIBUTION
+    _attr_has_entity_name = True
+    entity_description: WeeronlineForecastSensorEntityDescription
+
+    def __init__(
+        self,
+        entry: WeeronlineConfigEntry,
+        description: WeeronlineForecastSensorEntityDescription,
+    ) -> None:
+        """Initialize."""
+        super().__init__(entry.runtime_data.forecast)
+        self.entity_description = description
+        self._attr_unique_id = f"{entry.entry_id}_{description.key}"
+        self._attr_device_info = device_info(entry)
+
+    @property
+    def native_value(self) -> SensorValue:
+        """Return the value."""
+        return self.entity_description.value_fn(self.coordinator.data or {})

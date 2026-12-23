@@ -14,7 +14,12 @@ from custom_components.weeronline.conditions import (
     icon_code,
     icon_code_for_condition,
 )
-from custom_components.weeronline.models import model_current, parse_observation
+from custom_components.weeronline.models import (
+    model_current,
+    parse_observation,
+    radiation_remaining_today,
+    today,
+)
 from custom_components.weeronline.sensor import compass
 
 from .conftest import load_fixture
@@ -164,3 +169,28 @@ def test_compass(
 ) -> None:
     """Degrees map to 16 compass points, no wind to calm."""
     assert compass(bearing, speed) == expected
+
+
+@pytest.mark.parametrize(
+    ("now", "expected"),
+    [
+        # The whole current hour (9 W/m²) and the next (0) are left
+        ("2026-12-10T15:00:00+00:00", 9),
+        ("2026-12-10T15:20:00+00:00", 6),
+        # After the last daily item started there is no day end to sum to
+        ("2026-12-10T23:30:00+00:00", None),
+    ],
+)
+def test_radiation_remaining_today(now: str, expected: float | None) -> None:
+    """Only the part of today that is left counts."""
+    forecast = load_fixture("forecast.json")
+    value = radiation_remaining_today(forecast, datetime.fromisoformat(now))
+    assert value == (None if expected is None else pytest.approx(expected))
+
+
+def test_today() -> None:
+    """The daily item that started last is today's."""
+    forecast = load_fixture("forecast.json")
+    now = datetime(2026, 12, 10, 15, 20, tzinfo=UTC)
+    assert today(forecast, now)["temperatureHigh"] == 12
+    assert today(forecast, datetime(2026, 12, 9, 12, tzinfo=UTC)) is None
