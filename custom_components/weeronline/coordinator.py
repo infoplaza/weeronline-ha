@@ -32,15 +32,19 @@ from .const import (
     DEFAULT_MAX_DISTANCE,
     DEFAULT_OBSERVATION_SOURCE,
     DOMAIN,
+    FALLBACK_OBSERVATION_SOURCE,
     FORECAST_MAX_DAILY,
     FORECAST_MAX_HOURLY,
     FORECAST_UPDATE_INTERVAL,
     NIGHT_END,
     NIGHT_INTERVAL,
+    NATIONAL_SOURCES,
     NIGHT_START,
     OBSERVATION_MAX_INTERVAL,
     OBSERVATION_MIN_INTERVAL,
     OBSERVATION_PUBLISH_DELAY,
+    OBSERVATION_SOURCE_AUTO,
+    OBSERVATION_WINDOW,
 )
 from .location import resolve_coordinates
 from .models import Observation, parse_observation
@@ -147,6 +151,7 @@ class WeeronlineObservationCoordinator(
         hass: HomeAssistant,
         entry: WeeronlineConfigEntry,
         client: WeeronlineApiClient,
+        forecast: WeeronlineForecastCoordinator,
     ) -> None:
         """Initialize."""
         super().__init__(
@@ -157,24 +162,56 @@ class WeeronlineObservationCoordinator(
             update_interval=OBSERVATION_MIN_INTERVAL,
         )
         self.client = client
+        self._forecast = forecast
         # (station id, report time) of the last report, and the wait planned
         # after it before the night adjustment.
         self._last_report: tuple[Any, datetime | None] | None = None
         self._wait = OBSERVATION_MIN_INTERVAL
+        # (coordinates, source) of a national source that had no station
+        # within reach: the fallback is used there without asking again.
+        self._no_national_station: tuple[tuple[float, float], str] | None = None
 
-    async def _async_update_data(self) -> Observation:
-        entry = self.config_entry
-        latitude, longitude = self._coordinates()
-        data = await self._fetch(
+    def _national_source(self, coordinates: tuple[float, float]) -> str | None:
+        """Return the automatic choice's national source, if it should be tried."""
+        country = (self._forecast.data or {}).get("country")
+        national = NATIONAL_SOURCES.get(country)
+        if national is None or self._no_national_station == (coordinates, national):
+            return None
+        return national
+
+    async def _async_get(
+        self, coordinates: tuple[float, float], source: str
+    ) -> dict[str, Any]:
+        return await self._fetch(
             self.client.async_get_observation(
-                latitude,
-                longitude,
-                source=entry.options.get(
-                    CONF_OBSERVATION_SOURCE, DEFAULT_OBSERVATION_SOURCE
+                *coordinates,
+                source=source,
+                since=dt_util.utcnow() - OBSERVATION_WINDOW,
+                max_distance=self.config_entry.options.get(
+                    CONF_MAX_DISTANCE, DEFAULT_MAX_DISTANCE
                 ),
-                max_distance=entry.options.get(CONF_MAX_DISTANCE, DEFAULT_MAX_DISTANCE),
             )
         )
+
+    async def _async_get_auto(self, coordinates: tuple[float, float]) -> dict[str, Any]:
+        """Query the national source, else the worldwide combined source."""
+        if (national := self._national_source(coordinates)) is not None:
+            data = await self._async_get(coordinates, national)
+            if data.get("station"):
+                return data
+            # Near a border or a gap in the national network.
+            self._no_national_station = (coordinates, national)
+        return await self._async_get(coordinates, FALLBACK_OBSERVATION_SOURCE)
+
+    async def _async_update_data(self) -> Observation:
+        coordinates = self._coordinates()
+        source = self.config_entry.options.get(
+            CONF_OBSERVATION_SOURCE, DEFAULT_OBSERVATION_SOURCE
+        )
+        if source == OBSERVATION_SOURCE_AUTO:
+            data = await self._async_get_auto(coordinates)
+        else:
+            data = await self._async_get(coordinates, source)
         observation = parse_observation(data)
         self._wait = self._next_wait(observation)
         self.update_interval = _night_interval(self._wait)

@@ -18,11 +18,13 @@ API_KEYS_URL: Final = "https://platform.infoplaza.com/account/api-keys"
 CONF_OBSERVATION_SOURCE: Final = "observation_source"
 CONF_MAX_DISTANCE: Final = "max_distance"
 
-DEFAULT_OBSERVATION_SOURCE: Final = "weather"
+OBSERVATION_SOURCE_AUTO: Final = "auto"
+DEFAULT_OBSERVATION_SOURCE: Final = OBSERVATION_SOURCE_AUTO
 DEFAULT_MAX_DISTANCE: Final = 50  # km, API maximum is 100
 
 # Land based observation sources that support point queries.
 OBSERVATION_SOURCES: Final = [
+    OBSERVATION_SOURCE_AUTO,
     "weather",
     "knmi-minutely",
     "kmi-minutely",
@@ -34,6 +36,25 @@ OBSERVATION_SOURCES: Final = [
     "gms",
     "agroexact",
 ]
+
+# Automatic source: the national 10-minute network of the forecast's
+# country, else the worldwide combined source. The forecast names the
+# country in Dutch ("Nederland", "België"), not as a code.
+NATIONAL_SOURCES: Final = {
+    "Nederland": "knmi-minutely",
+    "België": "kmi-minutely",
+    "Denemarken": "dmi-minutely",
+    "Frankrijk": "meteofrance-minutely",
+    "Zwitserland": "meteoswiss-minutely",
+    "Oostenrijk": "geosphere-minutely",
+}
+FALLBACK_OBSERVATION_SOURCE: Final = "weather"
+
+# Observations are read from the reports of this last period, not only the
+# latest one: the combined source alternates full hourly SYNOP reports with
+# half-hourly METARs that lack precipitation, humidity, radiation and
+# present weather. 90 minutes always holds the last published SYNOP.
+OBSERVATION_WINDOW: Final = timedelta(minutes=90)
 
 # Observations are fetched when the station's next report is expected:
 # report time + the station's reporting period + a publishing delay, within

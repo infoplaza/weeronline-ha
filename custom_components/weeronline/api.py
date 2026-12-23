@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
@@ -204,16 +205,20 @@ class WeeronlineApiClient:
         longitude: float,
         *,
         source: str,
+        since: datetime,
         max_distance: float | None = None,
     ) -> dict[str, Any]:
-        """Return the latest observation of the nearest station with data."""
+        """Return the reports since a time of the nearest station with data."""
         return await self._get(
             "/v1/observations/point",
             {
                 "source": source,
                 "lat": round(latitude, 4),
                 "lng": round(longitude, 4),
-                "mode": "latest",
+                "mode": "series",
+                "datetime_start": since.astimezone(UTC).isoformat(
+                    timespec="seconds"
+                ),
                 "max_distance": max_distance,
             },
         )

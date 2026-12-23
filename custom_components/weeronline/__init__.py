@@ -52,11 +52,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: WeeronlineConfigEntry) -
         entry.data[CONF_API_KEY],
         user_agent=await async_user_agent(hass),
     )
-    observation = WeeronlineObservationCoordinator(hass, entry, client)
     forecast = WeeronlineForecastCoordinator(hass, entry, client)
+    observation = WeeronlineObservationCoordinator(hass, entry, client, forecast)
 
-    await observation.async_config_entry_first_refresh()
+    # The forecast first: its country picks the automatic observation source.
     await forecast.async_config_entry_first_refresh()
+    await observation.async_config_entry_first_refresh()
 
     entry.runtime_data = WeeronlineData(
         client=client, observation=observation, forecast=forecast

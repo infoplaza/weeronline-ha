@@ -249,6 +249,12 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
         },
     ),
     WeeronlineSensorEntityDescription(
+        key="observation_source",
+        translation_key="observation_source",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda o: o.source,
+    ),
+    WeeronlineSensorEntityDescription(
         key="observation_time",
         translation_key="observation_time",
         device_class=SensorDeviceClass.TIMESTAMP,

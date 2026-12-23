@@ -37,6 +37,8 @@ def _first_str(values: dict[str, Any], *keys: str) -> str | None:
 class Observation:
     """Normalized latest observation of one station."""
 
+    # The observation source that was queried, e.g. "knmi-minutely".
+    source: str | None = None
     station_id: int | str | None = None
     station_name: str | None = None
     station_distance: float | None = None
@@ -144,23 +146,93 @@ def model_current(
     return current
 
 
+# Keys only full reports have. METARs, which the combined source mixes in
+# at :25 and :55 for airports, have none of them.
+FULL_REPORT_KEYS = (
+    "relativeHumidity2m",
+    "accumulatedPrecipitation1h",
+    "wawa",
+    "ww",
+    "weatherTypeTable4680",
+)
+# Wind from a METAR newer than the full report is used: it is measured the
+# same way. Its temperature (whole degrees), visibility (capped at 9999) and
+# cloud cover are coarser than the full report's, so those are not.
+NEWER_REPORT_KEYS = ("windSpeed10m", "windDirection10m", "windGust10m")
+# Visibility 9999 is the METAR code for "10 km or more".
+VISIBILITY_10KM_OR_MORE = 9999
+# Sunshine of 10-minute reports is summed over the last hour.
+SUNSHINE_REPORTS_PER_HOUR = 6
+
+
+def _time(report: dict[str, Any]) -> float:
+    value = report.get("time")
+    return float(value) if isinstance(value, (int, float)) else 0.0
+
+
+def _merged_values(reports: list[dict[str, Any]]) -> dict[str, Any]:
+    """Return the values of the newest full report, with newer wind.
+
+    Without a full report the newest report is used as it is.
+    """
+    newest = reports[0]
+    full = next(
+        (r for r in reports if any(k in (r.get("values") or {}) for k in FULL_REPORT_KEYS)),
+        newest,
+    )
+    values = dict(full.get("values") or {})
+    if full is not newest:
+        newer = newest.get("values") or {}
+        for key in NEWER_REPORT_KEYS:
+            if key in newer:
+                values[key] = newer[key]
+    return values
+
+
+def _sunshine_last_hour(reports: list[dict[str, Any]]) -> float | None:
+    """Sum the 10-minute sunshine of the last hour, when all six are there."""
+    start = _time(reports[0]) - 3600
+    minutes = [
+        value
+        for report in reports
+        if _time(report) > start
+        and isinstance(value := (report.get("values") or {}).get("sunshineDuration"), (int, float))
+    ]
+    if len(minutes) != SUNSHINE_REPORTS_PER_HOUR:
+        return None
+    return float(sum(minutes))
+
+
 def parse_observation(data: dict[str, Any]) -> Observation:
-    """Parse a /v1/observations/point response."""
+    """Parse a /v1/observations/point response of one or more reports.
+
+    The observation time is that of the newest report, so fetches follow the
+    station's reporting rhythm, also when values come from an older report.
+    """
     station = data.get("station") or {}
-    observations = data.get("observations") or []
-    if not station or not observations:
+    reports = sorted(data.get("observations") or [], key=_time, reverse=True)
+    if not station or not reports:
         return Observation()
 
-    latest = observations[0]
-    values: dict[str, Any] = latest.get("values") or {}
+    latest = reports[0]
+    values = _merged_values(reports)
 
     observed_at = None
     if isinstance(latest.get("time"), (int, float)):
         observed_at = datetime.fromtimestamp(latest["time"], tz=UTC)
 
+    visibility = _first(values, "visibility", "meteorologicalOpticalRange")
+    if visibility == VISIBILITY_10KM_OR_MORE:
+        visibility = 10000.0
+
+    sunshine = _first(values, "sunshineDuration1h")
+    if sunshine is None:
+        sunshine = _sunshine_last_hour(reports)
+
     table, code, description = _present_weather(values)
 
     return Observation(
+        source=data.get("source"),
         station_id=station.get("id"),
         station_name=station.get("name"),
         station_distance=station.get("distance"),
@@ -181,14 +253,14 @@ def parse_observation(data: dict[str, Any]) -> Observation:
             "maximumWindGust10m60min",
         ),
         wind_bearing=_first(values, "windDirection10m"),
-        visibility=_first(values, "visibility", "meteorologicalOpticalRange"),
+        visibility=visibility,
         cloud_cover=_cloud_cover_percent(values),
         precipitation_1h=_first(values, "accumulatedPrecipitation1h"),
         precipitation_intensity=_first(values, "precipitationIntensity10min"),
         global_radiation=_first(
             values, "globalRadiatonSurface", "globalRadiationSurface"
         ),
-        sunshine_duration_1h=_first(values, "sunshineDuration1h"),
+        sunshine_duration_1h=sunshine,
         snow_depth=_first(values, "snowDepthTotal"),
         weather_table=table,
         weather_code=code,

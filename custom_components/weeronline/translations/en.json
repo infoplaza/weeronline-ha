@@ -60,7 +60,7 @@
           "max_distance": "Maximum station distance"
         },
         "data_description": {
-          "observation_source": "Which station network to use for current conditions. The national 10-minute networks are more up to date than the worldwide SYNOP network.",
+          "observation_source": "Which station network to use for current conditions. Automatic uses the national 10-minute network in the Netherlands, Belgium, Denmark, France, Switzerland and Austria, and all land stations elsewhere or where the national network has no station nearby.",
           "max_distance": "Ignore stations further away than this. Model values are used when no station is found."
         }
       }
@@ -69,6 +69,7 @@
   "selector": {
     "observation_source": {
       "options": {
+        "auto": "Automatic (national 10-minute network where available)",
         "weather": "All land stations (worldwide, combined)",
         "knmi-minutely": "KNMI, Netherlands (10 min)",
         "kmi-minutely": "KMI/IRM, Belgium (10 min)",
@@ -122,6 +123,9 @@
       },
       "station": {
         "name": "Observation station"
+      },
+      "observation_source": {
+        "name": "Observation source"
       },
       "observation_time": {
         "name": "Observation time"
