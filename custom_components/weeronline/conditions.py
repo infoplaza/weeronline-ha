@@ -45,7 +45,9 @@ def _ranges(*items: tuple[range, str]) -> dict[int, str]:
 # WMO code table 4680, present weather reported by automatic stations.
 WAWA_CONDITIONS = _ranges(
     (range(30, 36), ATTR_CONDITION_FOG),
-    (range(40, 43), ATTR_CONDITION_RAINY),
+    (range(40, 45), ATTR_CONDITION_RAINY),
+    (range(45, 47), ATTR_CONDITION_SNOWY),
+    (range(47, 49), ATTR_CONDITION_RAINY),
     (range(50, 63), ATTR_CONDITION_RAINY),
     (range(63, 64), ATTR_CONDITION_POURING),
     (range(64, 67), ATTR_CONDITION_RAINY),

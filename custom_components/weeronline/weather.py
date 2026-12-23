@@ -38,6 +38,7 @@ from .coordinator import (
 )
 from .entity import device_info
 from .models import model_current
+from .present_weather import sky_icon_code, station_icon_code
 
 
 async def async_setup_entry(
@@ -169,12 +170,25 @@ class WeeronlineWeather(
         """Return the Infoplaza icon code of the current weather.
 
         The model's own icon when the model decides the condition; when the
-        station does, an icon that matches the station's condition.
+        station does, Infoplaza's icon for the station's present weather code,
+        or for its cloud cover when the code reports no weather.
         """
         daytime = self._is_daytime()
         condition, from_station = self._condition(daytime)
-        code = None if from_station else icon_code(self._current)
+        code = (
+            self._station_icon_code(daytime)
+            if from_station
+            else icon_code(self._current)
+        )
         return {"icon_code": code or icon_code_for_condition(condition, daytime)}
+
+    def _station_icon_code(self, daytime: bool) -> str | None:
+        """Return Infoplaza's icon for the station's weather, or for its sky."""
+        if (obs := self._obs) is None:
+            return None
+        if condition_from_weather_code(obs.weather_table, obs.weather_code):
+            return station_icon_code(obs.weather_table, obs.weather_code, daytime)
+        return sky_icon_code(obs.cloud_cover, daytime)
 
     @property
     def native_temperature(self) -> float | None:

@@ -119,7 +119,33 @@
         "name": "Zonneschijn (afgelopen uur)"
       },
       "weather_description": {
-        "name": "Actueel weer"
+        "name": "Actueel weer",
+        "state": {
+          "dry": "Droog",
+          "haze": "Heiig",
+          "mist": "Nevel",
+          "fog": "Mist",
+          "precipitation": "Neerslag",
+          "drizzle": "Bewolkt en motregen",
+          "rain": "Grijs en regen",
+          "freezing_rain": "IJzel",
+          "sleet": "Natte sneeuw",
+          "snow": "Grijs en sneeuwval",
+          "showers": "Buien",
+          "snow_showers": "Sneeuwbuien",
+          "hail": "Hagel",
+          "thunderstorm": "Onweer"
+        },
+        "state_attributes": {
+          "intensity": {
+            "name": "Intensiteit",
+            "state": {
+              "light": "Licht",
+              "moderate": "Matig",
+              "heavy": "Zwaar"
+            }
+          }
+        }
       },
       "station": {
         "name": "Waarnemingsstation"

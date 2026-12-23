@@ -35,6 +35,7 @@ from .const import ATTRIBUTION
 from .coordinator import WeeronlineConfigEntry, WeeronlineObservationCoordinator
 from .entity import device_info
 from .models import Observation, model_current
+from .present_weather import PresentWeather, present_weather
 
 type SensorValue = float | str | datetime | None
 
@@ -230,8 +231,13 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
     WeeronlineSensorEntityDescription(
         key="weather_description",
         translation_key="weather_description",
-        value_fn=lambda o: o.weather_description,
+        device_class=SensorDeviceClass.ENUM,
+        options=[state.value for state in PresentWeather],
+        value_fn=lambda o: present_weather(o.weather_table, o.weather_code)[0],
         attrs_fn=lambda o, _: {
+            "intensity": (
+                present_weather(o.weather_table, o.weather_code)[1] if o else None
+            ),
             "wmo_code_table": o.weather_table if o else None,
             "wmo_code": o.weather_code if o else None,
         },

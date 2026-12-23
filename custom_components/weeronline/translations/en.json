@@ -119,7 +119,33 @@
         "name": "Sunshine (last hour)"
       },
       "weather_description": {
-        "name": "Present weather"
+        "name": "Present weather",
+        "state": {
+          "dry": "Dry",
+          "haze": "Haze",
+          "mist": "Mist",
+          "fog": "Fog",
+          "precipitation": "Precipitation",
+          "drizzle": "Cloudy and drizzle",
+          "rain": "Cloudy and rain",
+          "freezing_rain": "Freezing rain",
+          "sleet": "Sleet",
+          "snow": "Cloudy and snowfall",
+          "showers": "Showers",
+          "snow_showers": "Snow showers",
+          "hail": "Hail",
+          "thunderstorm": "Thunderstorm"
+        },
+        "state_attributes": {
+          "intensity": {
+            "name": "Intensity",
+            "state": {
+              "light": "Light",
+              "moderate": "Moderate",
+              "heavy": "Heavy"
+            }
+          }
+        }
       },
       "station": {
         "name": "Observation station"

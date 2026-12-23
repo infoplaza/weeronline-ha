@@ -49,7 +49,7 @@ Add the integration again for more locations.
 | Wind speed, wind gust, wind direction | ✓ |
 | Visibility, cloud cover | ✓ |
 | Precipitation (last hour), precipitation intensity | ✓ |
-| Present weather (WMO description, code in attributes) | ✓ |
+| Present weather (one of 14 states such as `dry`, `rain` or `thunderstorm`; intensity and WMO code in attributes) | ✓ |
 | Apparent temperature, precipitation probability, UV index (model) | ✓ |
 | Observation station (name, distance), observation time | ✓ (diagnostic) |
 | Pressure change (3 h), global radiation, sunshine (last hour), nearest lightning | ✗ |
@@ -73,7 +73,7 @@ days: 5
 icon_theme: auto  # auto (follows the theme), light or dark
 ```
 
-The weather entity exposes the icon code in its `icon_code` attribute, and in each forecast item, for use in other cards.
+The weather entity exposes the icon code in its `icon_code` attribute, and in each forecast item, for use in other cards. When the station decides the current condition, the icon follows Infoplaza's own mapping of the station's present weather code, or the station's cloud cover when it reports no weather.
 
 ## Data and API usage
 
