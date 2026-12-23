@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 
 import pytest
@@ -144,6 +144,10 @@ async def test_weather_uses_station_values(
     assert state.attributes["apparent_temperature"] == 10.3  # model
     assert state.attributes["wind_speed_unit"] == "km/h"
     assert state.attributes["wind_speed"] == pytest.approx(18.68, abs=0.01)
+    # Forecast fetched at 15:20, every 30 minutes outside the night
+    assert state.attributes["forecast_update_interval"] == 30
+    next_update = datetime(2026, 12, 10, 15, 50, tzinfo=UTC)
+    assert state.attributes["forecast_next_update"] == next_update
 
 
 @pytest.mark.parametrize("observation_fixture", ["observation_none.json"])
@@ -337,6 +341,10 @@ async def test_observations_follow_station_reports(
     coordinator = mock_config_entry.runtime_data.observation
     # Report of 15:20 at 15:20; period unknown, assume 10 min: 15:20 + 10 + 5.
     assert coordinator.update_interval == timedelta(minutes=15)
+    state = hass.states.get("sensor.utrecht_observation_time")
+    assert state.attributes["update_interval"] == 15
+    next_update = datetime(2026, 12, 10, 15, 35, tzinfo=UTC)
+    assert state.attributes["next_update"] == next_update
 
     # Same report again: wait twice as long, at most an hour.
     freezer.move_to("2026-12-10T15:35:00+00:00")

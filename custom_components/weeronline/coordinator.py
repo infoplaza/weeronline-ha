@@ -167,6 +167,8 @@ class WeeronlineObservationCoordinator(
         # after it before the night adjustment.
         self._last_report: tuple[Any, datetime | None] | None = None
         self._wait = OBSERVATION_MIN_INTERVAL
+        # When the next fetch is planned, shown on the observation time sensor.
+        self.next_update: datetime | None = None
         # (coordinates, source) of a national source that had no station
         # within reach: the fallback is used there without asking again.
         self._no_national_station: tuple[tuple[float, float], str] | None = None
@@ -215,6 +217,7 @@ class WeeronlineObservationCoordinator(
         observation = parse_observation(data)
         self._wait = self._next_wait(observation)
         self.update_interval = _night_interval(self._wait)
+        self.next_update = dt_util.utcnow() + self.update_interval
         return observation
 
     def _next_wait(self, observation: Observation) -> timedelta:
@@ -263,6 +266,8 @@ class WeeronlineForecastCoordinator(
             update_interval=FORECAST_UPDATE_INTERVAL,
         )
         self.client = client
+        # When the next fetch is planned, shown on the weather entity.
+        self.next_update: datetime | None = None
 
     async def _async_update_data(self) -> dict[str, Any]:
         latitude, longitude = self._coordinates()
@@ -275,4 +280,5 @@ class WeeronlineForecastCoordinator(
             )
         )
         self.update_interval = _night_interval(FORECAST_UPDATE_INTERVAL)
+        self.next_update = dt_util.utcnow() + self.update_interval
         return data

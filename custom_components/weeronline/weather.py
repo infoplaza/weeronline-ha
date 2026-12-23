@@ -81,6 +81,11 @@ class WeeronlineWeather(
     _attr_attribution = ATTRIBUTION
     _attr_has_entity_name = True
     _attr_name = None
+    _attr_translation_key = "weeronline"
+    # Only the current fetch planning is useful, not its history.
+    _unrecorded_attributes = frozenset(
+        {"forecast_update_interval", "forecast_next_update"}
+    )
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_native_pressure_unit = UnitOfPressure.HPA
     _attr_native_wind_speed_unit = UnitOfSpeed.METERS_PER_SECOND
@@ -167,11 +172,11 @@ class WeeronlineWeather(
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Return the Infoplaza icon code of the current weather.
+        """Return the Infoplaza icon code and the forecast fetch planning.
 
-        The model's own icon when the model decides the condition; when the
-        station does, Infoplaza's icon for the station's present weather code,
-        or for its cloud cover when the code reports no weather.
+        The icon is the model's own when the model decides the condition; when
+        the station does, Infoplaza's icon for the station's present weather
+        code, or for its cloud cover when the code reports no weather.
         """
         daytime = self._is_daytime()
         condition, from_station = self._condition(daytime)
@@ -180,7 +185,14 @@ class WeeronlineWeather(
             if from_station
             else icon_code(self._current)
         )
-        return {"icon_code": code or icon_code_for_condition(condition, daytime)}
+        interval = self._forecast_coordinator.update_interval
+        return {
+            "icon_code": code or icon_code_for_condition(condition, daytime),
+            "forecast_update_interval": (
+                round(interval.total_seconds() / 60) if interval else None
+            ),
+            "forecast_next_update": self._forecast_coordinator.next_update,
+        }
 
     def _station_icon_code(self, daytime: bool) -> str | None:
         """Return Infoplaza's icon for the station's weather, or for its sky."""

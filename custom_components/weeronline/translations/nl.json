@@ -242,7 +242,15 @@
         "name": "Waarnemingsbron"
       },
       "observation_time": {
-        "name": "Tijdstip waarneming"
+        "name": "Tijdstip waarneming",
+        "state_attributes": {
+          "update_interval": {
+            "name": "Ophaalinterval (min)"
+          },
+          "next_update": {
+            "name": "Volgende update"
+          }
+        }
       },
       "apparent_temperature": {
         "name": "Gevoelstemperatuur",
@@ -344,6 +352,21 @@
               "observation": "Waarneming",
               "forecast": "Verwachting"
             }
+          }
+        }
+      }
+    },
+    "weather": {
+      "weeronline": {
+        "state_attributes": {
+          "forecast_update_interval": {
+            "name": "Ophaalinterval verwachting (min)"
+          },
+          "forecast_next_update": {
+            "name": "Volgende update verwachting"
+          },
+          "icon_code": {
+            "name": "Icooncode"
           }
         }
       }

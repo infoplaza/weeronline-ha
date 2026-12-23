@@ -242,7 +242,15 @@
         "name": "Observation source"
       },
       "observation_time": {
-        "name": "Observation time"
+        "name": "Observation time",
+        "state_attributes": {
+          "update_interval": {
+            "name": "Update interval (min)"
+          },
+          "next_update": {
+            "name": "Next update"
+          }
+        }
       },
       "apparent_temperature": {
         "name": "Apparent temperature",
@@ -344,6 +352,21 @@
               "observation": "Observation",
               "forecast": "Forecast"
             }
+          }
+        }
+      }
+    },
+    "weather": {
+      "weeronline": {
+        "state_attributes": {
+          "forecast_update_interval": {
+            "name": "Forecast update interval (min)"
+          },
+          "forecast_next_update": {
+            "name": "Next forecast update"
+          },
+          "icon_code": {
+            "name": "Icon code"
           }
         }
       }

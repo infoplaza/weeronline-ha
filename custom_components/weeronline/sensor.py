@@ -72,6 +72,9 @@ class WeeronlineSensorEntityDescription(SensorEntityDescription):
     attrs_fn: (
         Callable[[Observation | None, dict[str, Any]], dict[str, Any]] | None
     ) = None
+    coordinator_attrs_fn: (
+        Callable[[WeeronlineObservationCoordinator], dict[str, Any]] | None
+    ) = None
 
 
 SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
@@ -280,6 +283,14 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda o: o.observed_at,
+        coordinator_attrs_fn=lambda c: {
+            "update_interval": (
+                round(c.update_interval.total_seconds() / 60)
+                if c.update_interval
+                else None
+            ),
+            "next_update": c.next_update,
+        },
     ),
 )
 
@@ -302,6 +313,8 @@ class WeeronlineSensor(
 
     _attr_attribution = ATTRIBUTION
     _attr_has_entity_name = True
+    # Only the current fetch planning is useful, not its history.
+    _unrecorded_attributes = frozenset({"update_interval", "next_update"})
     entity_description: WeeronlineSensorEntityDescription
 
     def __init__(
@@ -368,4 +381,6 @@ class WeeronlineSensor(
             attrs["source"] = self._value()[1]
         if description.attrs_fn is not None:
             attrs.update(description.attrs_fn(self._obs, self._current))
+        if description.coordinator_attrs_fn is not None:
+            attrs.update(description.coordinator_attrs_fn(self.coordinator))
         return attrs or None
