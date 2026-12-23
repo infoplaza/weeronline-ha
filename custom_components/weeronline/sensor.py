@@ -206,7 +206,6 @@ SENSORS: tuple[WeeronlineSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.IRRADIANCE,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfIrradiance.WATTS_PER_SQUARE_METER,
-        entity_registry_enabled_default=False,
         value_fn=lambda o: o.global_radiation,
         model_fn=_num("globalRadiation"),
     ),
