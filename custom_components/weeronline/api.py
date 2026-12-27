@@ -207,15 +207,20 @@ class WeeronlineApiClient:
         source: str,
         since: datetime,
         max_distance: float | None = None,
+        max_reports: int = 1,
     ) -> dict[str, Any]:
-        """Return the reports since a time of the nearest station with data."""
+        """Return the reports since a time of the nearest station with data.
+
+        Newest first, at most max_reports: each one costs a credit.
+        """
         return await self._get(
             "/v1/observations/point",
             {
                 "source": source,
                 "lat": round(latitude, 4),
                 "lng": round(longitude, 4),
-                "mode": "series",
+                "mode": "latest" if max_reports == 1 else "series",
+                "per_page": None if max_reports == 1 else max_reports,
                 "datetime_start": since.astimezone(UTC).isoformat(
                     timespec="seconds"
                 ),

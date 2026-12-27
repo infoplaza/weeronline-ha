@@ -27,6 +27,7 @@ from .api import (
     WeeronlineRateLimitError,
 )
 from .const import (
+    COMBINED_MAX_REPORTS,
     CONF_MAX_DISTANCE,
     CONF_OBSERVATION_SOURCE,
     DEFAULT_MAX_DISTANCE,
@@ -36,12 +37,12 @@ from .const import (
     FORECAST_MAX_DAILY,
     FORECAST_MAX_HOURLY,
     FORECAST_MAX_MINUTELY,
-    FORECAST_PRECIPITATION_INTERVAL,
     FORECAST_UPDATE_INTERVAL,
     NIGHT_END,
     NIGHT_INTERVAL,
     NATIONAL_SOURCES,
     NIGHT_START,
+    NO_FALLBACK_SOURCES,
     OBSERVATION_MAX_INTERVAL,
     OBSERVATION_MIN_INTERVAL,
     OBSERVATION_PUBLISH_DELAY,
@@ -49,7 +50,7 @@ from .const import (
     OBSERVATION_WINDOW,
 )
 from .location import resolve_coordinates
-from .models import Observation, parse_observation, precipitation_start
+from .models import Observation, parse_observation
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -174,6 +175,9 @@ class WeeronlineObservationCoordinator(
         # (coordinates, source) of a national source that had no station
         # within reach: the fallback is used there without asking again.
         self._no_national_station: tuple[tuple[float, float], str] | None = None
+        # Reports fetched one by one, by time, of one (source, station id).
+        self._history: dict[float, dict[str, Any]] = {}
+        self._history_key: tuple[str, Any] | None = None
 
     def _national_source(self, coordinates: tuple[float, float]) -> str | None:
         """Return the automatic choice's national source, if it should be tried."""
@@ -186,22 +190,46 @@ class WeeronlineObservationCoordinator(
     async def _async_get(
         self, coordinates: tuple[float, float], source: str
     ) -> dict[str, Any]:
-        return await self._fetch(
+        since = dt_util.utcnow() - OBSERVATION_WINDOW
+        combined = source == FALLBACK_OBSERVATION_SOURCE
+        data = await self._fetch(
             self.client.async_get_observation(
                 *coordinates,
                 source=source,
-                since=dt_util.utcnow() - OBSERVATION_WINDOW,
+                since=since,
                 max_distance=self.config_entry.options.get(
                     CONF_MAX_DISTANCE, DEFAULT_MAX_DISTANCE
                 ),
+                max_reports=COMBINED_MAX_REPORTS if combined else 1,
             )
         )
+        return data if combined else self._with_history(data, source, since)
+
+    def _with_history(
+        self, data: dict[str, Any], source: str, since: datetime
+    ) -> dict[str, Any]:
+        """Add the station's earlier reports, for the sunshine of the last hour."""
+        key = (source, (data.get("station") or {}).get("id"))
+        if key != self._history_key:
+            self._history = {}
+            self._history_key = key
+        for report in data.get("observations") or []:
+            if isinstance(report.get("time"), (int, float)):
+                self._history[report["time"]] = report
+        self._history = {
+            time: report
+            for time, report in self._history.items()
+            if time >= since.timestamp()
+        }
+        if not self._history:
+            return data
+        return {**data, "observations": list(self._history.values())}
 
     async def _async_get_auto(self, coordinates: tuple[float, float]) -> dict[str, Any]:
         """Query the national source, else the worldwide combined source."""
         if (national := self._national_source(coordinates)) is not None:
             data = await self._async_get(coordinates, national)
-            if data.get("station"):
+            if data.get("station") or national in NO_FALLBACK_SOURCES:
                 return data
             # Near a border or a gap in the national network.
             self._no_national_station = (coordinates, national)
@@ -231,6 +259,18 @@ class WeeronlineObservationCoordinator(
         if observation.observed_at is None:
             # No station nearby: the model fills in, nothing to wait for.
             return OBSERVATION_MAX_INTERVAL
+        if observation.source == FALLBACK_OBSERVATION_SOURCE:
+            # Several reports, so several credits, per call.
+            return OBSERVATION_MAX_INTERVAL
+        if observation.source in NATIONAL_SOURCES.values():
+            # The period is known. Learning it would mistake a night's hourly
+            # fetches for it, and backing off would skip reports.
+            expected = (
+                observation.observed_at
+                + OBSERVATION_MIN_INTERVAL
+                + OBSERVATION_PUBLISH_DELAY
+            )
+            return _clamp(expected - dt_util.utcnow())
         if report == previous:
             # Same report again: it was too early, or the station is late.
             return _clamp(self._wait * 2)
@@ -282,11 +322,6 @@ class WeeronlineForecastCoordinator(
                 max_minutely=FORECAST_MAX_MINUTELY,
             )
         )
-        interval = (
-            FORECAST_UPDATE_INTERVAL
-            if precipitation_start(data) is None
-            else FORECAST_PRECIPITATION_INTERVAL
-        )
-        self.update_interval = _night_interval(interval)
+        self.update_interval = _night_interval(FORECAST_UPDATE_INTERVAL)
         self.next_update = dt_util.utcnow() + self.update_interval
         return data

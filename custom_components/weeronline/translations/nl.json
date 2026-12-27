@@ -60,7 +60,7 @@
           "max_distance": "Maximale afstand tot station"
         },
         "data_description": {
-          "observation_source": "Welk stationsnetwerk wordt gebruikt voor het actuele weer. Automatisch gebruikt het nationale 10-minutennetwerk in Nederland, België, Denemarken, Frankrijk, Zwitserland en Oostenrijk, en elders, of waar het nationale netwerk geen station in de buurt heeft, alle landstations.",
+          "observation_source": "Welk stationsnetwerk wordt gebruikt voor het actuele weer. Automatisch gebruikt het nationale 10-minutennetwerk in Nederland, België, Denemarken, Frankrijk, Zwitserland en Oostenrijk, en elders, of waar het nationale netwerk geen station in de buurt heeft, alle landstations. In Nederland worden alleen KNMI-stations gebruikt.",
           "max_distance": "Stations verder weg worden genegeerd. Zonder station worden modelwaarden gebruikt."
         }
       }

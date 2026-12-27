@@ -3,7 +3,7 @@
 Current weather and forecasts from the [Infoplaza Dataplatform](https://platform.infoplaza.com/) (the data behind Weeronline) in Home Assistant.
 
 - **Observations first:** current conditions come from the nearest real weather station (KNMI, KMI, DMI, Météo-France, MeteoSwiss, GeoSphere, SYNOP worldwide, …). Anything the station doesn't measure falls back to the Weeronline model.
-- **Forecasts:** hourly (48 h) and daily (10 days) forecasts on the weather entity, usable in the weather card and `weather.get_forecasts`.
+- **Forecasts:** hourly (48 h) and daily (5 days) forecasts on the weather entity, usable in the weather card and `weather.get_forecasts`.
 - **Location from a Home Assistant zone or custom coordinates.**
 - **Your own API key:** each installation uses its own Infoplaza Dataplatform API key, entered during setup.
 
@@ -34,7 +34,7 @@ Add the integration again for more locations.
 
 **Options** (⚙ on the integration):
 
-- **Observation source:** which station network to use. Default is *all land stations* (worldwide, mostly hourly). In the Netherlands, *KNMI (10 min)* gives fresher data including wind, cloud cover and radiation.
+- **Observation source:** which station network to use. Default is automatic: the national 10-minute network where there is one (such as KNMI in the Netherlands), else all land stations (worldwide, fetched hourly). In the Netherlands only KNMI stations are used.
 - **Maximum station distance:** stations further away are ignored (1 to 100 km, default 50).
 
 ## Entities
@@ -77,12 +77,13 @@ The weather entity exposes the icon code in its `icon_code` attribute, and in ea
 
 ## Data and API usage
 
-| Call | Interval | Per day |
+| Call | Interval | Credits per call |
 |---|---|---|
-| `GET /v1/observations/point` | When the station's next report is expected: 10 to 60 min | 24 to 144 |
-| `GET /v1/weather/forecast` | 30 min | 48 |
+| `GET /v1/observations/point`, one station network | When the station's next report is expected: 10 to 60 min | 1 |
+| `GET /v1/observations/point`, all land stations | 60 min | 1 per report, at most 4 |
+| `GET /v1/weather/forecast` | 30 min | 1 |
 
-Between 00:00 and 06:00 both are fetched at most hourly. The free plan has 5,000 credits per month; one location uses about 4,700 calls per month with a 10-minute station network, and about 2,000 with an hourly one.
+Between 00:00 and 06:00 both are fetched at most hourly. One location uses at most about 156 credits per day, or 4,840 per month: within the 5,000 credits per month of the free plan. Every restart or reload adds a few credits, and each extra location uses the same amount again.
 
 When the API returns *429*, fetching pauses: 1 minute for the per minute limit, 6 hours when the monthly call limit or the credits are used up. A repair issue explains the latter; reload the integration to retry at once.
 

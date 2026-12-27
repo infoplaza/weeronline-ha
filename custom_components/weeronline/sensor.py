@@ -490,7 +490,7 @@ class WeeronlineSensor(
 class WeeronlinePrecipitationStartSensor(
     CoordinatorEntity[WeeronlineForecastCoordinator], SensorEntity
 ):
-    """When the nowcast expects precipitation, within the next two hours."""
+    """When the nowcast expects precipitation, within the next hour."""
 
     _attr_attribution = ATTRIBUTION
     _attr_has_entity_name = True

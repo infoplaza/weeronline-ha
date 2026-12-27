@@ -60,7 +60,7 @@
           "max_distance": "Maximum station distance"
         },
         "data_description": {
-          "observation_source": "Which station network to use for current conditions. Automatic uses the national 10-minute network in the Netherlands, Belgium, Denmark, France, Switzerland and Austria, and all land stations elsewhere or where the national network has no station nearby.",
+          "observation_source": "Which station network to use for current conditions. Automatic uses the national 10-minute network in the Netherlands, Belgium, Denmark, France, Switzerland and Austria, and all land stations elsewhere or where the national network has no station nearby. In the Netherlands only KNMI stations are used.",
           "max_distance": "Ignore stations further away than this. Model values are used when no station is found."
         }
       }
